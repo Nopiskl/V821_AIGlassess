@@ -88,7 +88,7 @@ def build(sanitize=False):
 def run(args):
     runtime = (DEBUG / args.runtime).resolve()
     if not runtime.is_relative_to(DEBUG):
-        raise ValueError('运行目录必须位于 .host-debug 内')
+        raise ValueError('Runtime directory must be under .host-debug')
     runtime.mkdir(parents=True, exist_ok=True)
     children = []
     stopping = False

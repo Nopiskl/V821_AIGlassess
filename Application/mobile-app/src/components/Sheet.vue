@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from '../services/i18n.js'
 import AppIcon from './AppIcon.vue'
 defineProps({ open: Boolean, title: String })
 const emit = defineEmits(['close'])
@@ -9,7 +10,7 @@ const emit = defineEmits(['close'])
       <view class="sheet-handle" />
       <view class="section-heading">
         <text class="section-title">{{ title }}</text>
-        <button class="icon-button" aria-label="关闭" @click="emit('close')">
+        <button class="icon-button" :aria-label="tr('Close')" @click="emit('close')">
           <AppIcon name="close" />
         </button>
       </view>

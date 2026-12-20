@@ -1,4 +1,5 @@
 <script setup>
+import { tr, language, setLanguage } from '../../services/i18n.js'
 import { ref, computed } from 'vue'
 import AppShell from '../../components/AppShell.vue'
 import AppIcon from '../../components/AppIcon.vue'
@@ -6,77 +7,104 @@ import Sheet from '../../components/Sheet.vue'
 import { state, device, go, usePairedPage, confirm, toast } from '../../services/device.js'
 import { catalog } from '../../services/catalog.js'
 usePairedPage()
+const displayName = computed(() => state.settings.nickname || tr('Explorer'))
 const panel = ref(''),
   nickname = ref('')
 const saved = computed(() => catalog.filter((item) => state.savedApps.includes(item.id)))
 function editProfile() {
-  nickname.value = state.settings.nickname
+  nickname.value = displayName.value
   panel.value = 'profile'
 }
 function saveProfile() {
   if (!nickname.value.trim() || nickname.value.trim().length > 16) {
-    toast('昵称须为 1–16 个字符')
+    toast(tr('Enter a nickname of 1–16 characters.'))
     return
   }
   device.settings({ nickname: nickname.value.trim() })
   panel.value = ''
-  toast('昵称已保存')
+  toast(tr('Nickname saved'))
 }
 </script>
 <template>
-  <AppShell title="我的" subtitle="按自己的方式，使用眼镜。" active="me">
+  <AppShell :title="tr('Me')" :subtitle="tr('Customize your glasses companion.')" active="me">
     <button class="profile-card" @click="editProfile">
-      <view class="profile-avatar">{{ state.settings.nickname.slice(0, 1) }}</view>
+      <view class="profile-avatar">{{ displayName.slice(0, 1) }}</view>
       <view class="grow">
-        <text class="profile-name">{{ state.settings.nickname }}</text>
-        <text class="profile-description">本地个人资料 · 无需登录</text>
+        <text class="profile-name">{{ displayName }}</text>
+        <text class="profile-description">{{ tr('Local profile · No login') }}</text>
       </view>
       <AppIcon name="edit" color="#fff" :size="18" />
     </button>
     <view class="profile-stats">
       <button @click="panel = 'saved'">
         <text>{{ saved.length }}</text>
-        <text>我的收藏</text>
+        <text>{{ tr('Favorites') }}</text>
       </button>
       <button @click="go('files', 'location=phone')">
         <text>{{ state.files.filter((f) => f.location === 'phone').length }}</text>
-        <text>手机文件</text>
+        <text>{{ tr('Phone files') }}</text>
       </button>
       <button @click="go('transfers')">
         <text>{{ state.transfers.filter((t) => t.status === 'done').length }}</text>
-        <text>已完成传输</text>
+        <text>{{ tr('Transfers completed') }}</text>
       </button>
     </view>
-    <view class="section-heading"><text class="section-title">设备与连接</text></view>
+    <view class="section-heading">
+      <text class="section-title">{{ tr('Device and connection') }}</text>
+    </view>
     <view class="card settings-list">
       <button class="list-row" @click="go('device')">
         <AppIcon name="glasses" color="#8591aa" />
         <view class="grow">
-          <text class="row-title">设备管理</text>
+          <text class="row-title">{{ tr('Manage device') }}</text>
           <text class="row-subtitle">
-            {{ state.device?.name }} · {{ state.connected ? '已连接' : '离线' }}
+            {{ tr(state.device?.name) }} · {{ state.connected ? tr('Connected') : tr('Offline') }}
           </text>
         </view>
         <AppIcon name="chevron" :size="16" color="#a1abc0" />
       </button>
     </view>
-    <view class="section-heading"><text class="section-title">应用偏好</text></view>
+    <view class="section-heading">
+      <text class="section-title">{{ tr('Preferences') }}</text>
+    </view>
     <view class="card settings-list">
       <view class="list-row">
+        <AppIcon name="translate" color="#8591aa" />
+        <text class="row-title grow">{{ tr('Language') }}</text>
+        <view class="theme-selector">
+          <button
+            :aria-pressed="language === 'en'"
+            :class="{ active: language === 'en' }"
+            @click="setLanguage('en')"
+          >
+            English
+          </button>
+          <button
+            :aria-pressed="language === 'zh'"
+            :class="{ active: language === 'zh' }"
+            @click="setLanguage('zh')"
+          >
+            中文
+          </button>
+        </view>
+      </view>
+      <view class="list-row">
         <AppIcon name="moon" color="#8591aa" />
-        <view class="grow"><text class="row-title">界面外观</text></view>
+        <view class="grow">
+          <text class="row-title">{{ tr('Appearance') }}</text>
+        </view>
         <view class="theme-selector">
           <button
             :class="{ active: state.settings.theme === 'light' }"
             @click="device.settings({ theme: 'light' })"
           >
-            浅色
+            {{ tr('Light') }}
           </button>
           <button
             :class="{ active: state.settings.theme === 'dark' }"
             @click="device.settings({ theme: 'dark' })"
           >
-            深色
+            {{ tr('Dark') }}
           </button>
         </view>
       </view>
@@ -84,11 +112,16 @@ function saveProfile() {
         v-for="item in [
           {
             key: 'notifications',
-            label: '传输完成提醒',
-            sub: '在应用内显示完成提示',
+            label: tr('Transfer alerts'),
+            sub: tr('Show a message when a transfer finishes'),
             icon: 'bell',
           },
-          { key: 'compact', label: '紧凑列表', sub: '在同一屏显示更多文件', icon: 'grid' },
+          {
+            key: 'compact',
+            label: tr('Compact list'),
+            sub: tr('Fit more files on screen'),
+            icon: 'grid',
+          },
         ]"
         :key="item.key"
         class="list-row"
@@ -110,51 +143,61 @@ function saveProfile() {
         </button>
       </view>
     </view>
-    <view class="section-heading"><text class="section-title">更多</text></view>
+    <view class="section-heading">
+      <text class="section-title">{{ tr('More') }}</text>
+    </view>
     <view class="card settings-list">
       <button
         class="list-row"
         @click="
-          confirm('清理传输记录', '仅移除已完成和已取消的记录，不删除任何文件。', () => {
-            device.clearHistory()
-            toast('记录已清理')
-          })
+          confirm(
+            tr('Clear transfer history'),
+            tr('Remove completed and cancelled tasks. All files will be kept.'),
+            () => {
+              device.clearHistory()
+              toast(tr('History cleared'))
+            },
+          )
         "
       >
         <AppIcon name="trash" color="#8591aa" />
-        <text class="row-title grow">清理传输记录</text>
+        <text class="row-title grow">{{ tr('Clear transfer history') }}</text>
         <AppIcon name="chevron" :size="16" color="#a1abc0" />
       </button>
       <button class="list-row" @click="panel = 'about'">
         <AppIcon name="info" color="#8591aa" />
-        <text class="row-title grow">关于与隐私</text>
+        <text class="row-title grow">{{ tr('About and privacy') }}</text>
         <text class="small muted">v0.1.0</text>
         <AppIcon name="chevron" :size="16" color="#a1abc0" />
       </button>
     </view>
     <text class="me-footer">
-      V821 · 视界
+      {{ tr('V821 · Vision') }}
       <br />
-      <text>KEEP YOUR WORLD IN SIGHT</text>
+      <text>{{ tr('KEEP YOUR WORLD IN SIGHT') }}</text>
     </text>
     <Sheet
       :open="!!panel"
-      :title="{ profile: '个人资料', saved: '我的收藏', about: '关于 V821 视界' }[panel]"
+      :title="
+        { profile: tr('Profile'), saved: tr('Favorites'), about: tr('About V821 Vision') }[panel]
+      "
       @close="panel = ''"
     >
       <template v-if="panel === 'profile'">
-        <text class="field-label">昵称</text>
+        <text class="field-label">{{ tr('Nickname') }}</text>
         <view class="field">
           <input
             v-model="nickname"
             @blur="nickname = $event.detail.value"
             maxlength="16"
-            placeholder="输入昵称"
-            aria-label="昵称"
+            :placeholder="tr('Enter nickname')"
+            :aria-label="tr('Nickname')"
           />
         </view>
-        <text class="row-subtitle">资料只保存在当前浏览器中。</text>
-        <button class="primary wide" style="margin-top: 24px" @click="saveProfile">保存</button>
+        <text class="row-subtitle">{{ tr('Your profile stays in this browser.') }}</text>
+        <button class="primary wide" style="margin-top: 24px" @click="saveProfile">
+          {{ tr('Save') }}
+        </button>
       </template>
       <template v-if="panel === 'saved'">
         <button
@@ -166,28 +209,34 @@ function saveProfile() {
           <view class="tile-icon"><AppIcon :name="item.icon" :color="item.color" /></view>
           <view class="grow">
             <text class="row-title">{{ item.name }}</text>
-            <text class="row-subtitle">{{ item.category }} · {{ item.label }}</text>
+            <text class="row-subtitle">{{ tr(item.category) }} · {{ item.label }}</text>
           </view>
           <AppIcon name="chevron" :size="16" color="#a1abc0" />
         </button>
         <view v-if="!saved.length" class="empty">
-          <text class="row-title">还没有收藏</text>
-          <text class="row-subtitle">到商店发现感兴趣的工具和主题。</text>
+          <text class="row-title">{{ tr('No favorites yet') }}</text>
+          <text class="row-subtitle">{{ tr('Discover tools and themes in the store.') }}</text>
         </view>
       </template>
       <template v-if="panel === 'about'">
         <view class="about-mark"><AppIcon name="glasses" color="#667eea" :size="42" /></view>
-        <text class="about-title">V821 · 视界</text>
+        <text class="about-title">{{ tr('V821 · Vision') }}</text>
         <text class="about-text">
-          智能眼镜手机伴侣 · 0.1.0
+          {{ tr('Glasses companion · 0.1.0') }}
           <br />
           <br />
-          此版本连接本机运行的 LVGL，文件与文字会写入其工作目录；相机与麦克风暂不可用。
+          {{
+            tr(
+              'This version connects to a local LVGL process and writes files and text to its working directory. Camera and microphone controls are unavailable.',
+            )
+          }}
           <br />
           <br />
-          配对凭据、资料与设置保存在当前浏览器，手机文件保存在本地
-          IndexedDB。解除绑定后需重新输入眼镜显示的配对码。AI
-          与翻译仅发送草稿，由眼镜端确认后调用配置的服务。
+          {{
+            tr(
+              'This browser stores your pairing, profile and settings. Phone files use IndexedDB. After unpairing, enter a new code on your phone. AI and translation drafts require confirmation on the glasses before submission.',
+            )
+          }}
         </text>
       </template>
     </Sheet>

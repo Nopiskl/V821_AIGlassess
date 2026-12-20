@@ -1,43 +1,47 @@
-# 项目文档
+# Project documentation
 
-本目录集中维护系统架构、运行模式和项目展示资源。模块的构建、配置、接口及部署说明保留在对应源码目录。
+**English** · [中文](README_CN.md)
 
-## 系统架构
+Start with the architecture guides to see how the system fits together. The build instructions and API references live alongside the components they describe.
 
-| 文档 | 内容 |
+## Architecture
+
+| Guide | What it covers |
 | --- | --- |
-| [V821 运行模式](architecture/runtime-modes.md) | 常电 UI 与 JL 主控受控模式、媒体资源所有权、启动入口及固件约束 |
-| [Linux 主机模拟器架构](architecture/host-simulator.md) | 源码复用、构建与进程、线程模型、显示与输入、通信、配对、存储及测试边界 |
+| [Architecture overview](architecture/README.md) | Where to start reading code, device roles, host development and build outputs |
+| [V821 runtime modes](architecture/runtime-modes.md) | Always-on UI, JL control, resource ownership, startup and firmware |
+| [LVGL UI and services](architecture/lvgl-home.md) | Display host, page lifecycle, asynchronous work, HTTP and local media |
+| [Phone communication](architecture/phone-communication.md) | H5 calls into C, pairing, messages, files and device integration |
+| [Linux host simulator](architecture/host-simulator.md) | Shared code, build and processes, threads, display, input, communication, pairing, storage and tests |
 
-## 开发与部署
+## Development and deployment
 
-| 模块 | 文档 |
+| Module | Documentation |
 | --- | --- |
-| Linux 主机模拟器 | [环境准备、构建、远程预览与测试](../Application/host-debug/README.md) |
-| LVGL 眼镜界面 | [集成、配置与手机通信协议](../Application/lvgl-home/README.md) · [显示布局](../Application/lvgl-home/docs/layout.md) |
-| 手机伴侣 | [uni-app H5 开发与主机联调](../Application/mobile-app/README.md) · [素材与资源](../Application/mobile-app/docs/ASSETS.md) |
-| V821 本地媒体后端 | [MPP API、资源管理与音频配置](../Application/mpp-media/README.md) |
-| JL 主控受控应用 | [构建、部署与打包](../Application/aiglass-apps/README.md) · [源码清单](../Application/aiglass-apps/MANIFEST.md) |
+| Linux host | [Setup, build, remote preview and tests](../Application/host-debug/README.md) |
+| Glasses UI | [Integration, configuration and phone protocol](../Application/lvgl-home/README.md) · [Display layout](../Application/lvgl-home/docs/layout.md) |
+| Phone companion | [uni-app H5 development and testing](../Application/mobile-app/README.md) · [Assets](../Application/mobile-app/docs/ASSETS.md) |
+| Local media | [MPP API, resources and audio configuration](../Application/mpp-media/README.md) |
+| JL-controlled applications | [Build, deployment and packaging](../Application/aiglass-apps/README.md) · [Source manifest](../Application/aiglass-apps/MANIFEST.md) |
 
-## 受控模式集成
+## Controller integration
 
-| 文档 | 内容 |
+These guides ship with `aiglass-apps` in its `integration` directory.
+
+| Guide | What it covers |
 | --- | --- |
-| [AGLink 协议](../Application/aiglass-apps/integration/AGLINK_PROTOCOL.md) | 控制端与 V821 的传输路径、命令、载荷及完成时序 |
-| [受控媒体 API](../Application/aiglass-apps/integration/CONTROLLED_MEDIA.md) | `libaiglass_media` 的接口、状态与资源约束 |
-| [媒体接入选择](../Application/aiglass-apps/integration/LVGL_MEDIA.md) | 常电 UI 与受控媒体接口的适用范围 |
-| [BSP 依赖](../Application/aiglass-apps/integration/BSP_DEPENDENCIES.md) | Tina V821 BSP、工具链与媒体库依赖 |
+| [AGLink protocol](../Application/aiglass-apps/integration/AGLINK_PROTOCOL.md) | Transport, commands, payloads and completion sequences |
+| [Controlled media API](../Application/aiglass-apps/integration/CONTROLLED_MEDIA.md) | `libaiglass_media` calls, state and ownership |
+| [Choosing a media API](../Application/aiglass-apps/integration/LVGL_MEDIA.md) | Local vs. controller-driven media operations |
+| [BSP dependencies](../Application/aiglass-apps/integration/BSP_DEPENDENCIES.md) | Tina V821 BSP, toolchain and libraries |
 
-这些集成文档随 `aiglass-apps` 独立发布，保留在该模块的 `integration` 目录。
+## Illustrations
 
-## 展示资源
-
-| 资源 | 文件 |
+| Resource | Files |
 | --- | --- |
-| 中文系统架构图 | [PNG](images/SMART_AI_GLASSES_ZH.png) · [SVG](images/SMART_AI_GLASSES_ZH.svg) |
-| 英文系统架构图 | [PNG](images/SMART_AI_GLASSES_EN.png) · [SVG](images/SMART_AI_GLASSES_EN.svg) |
-| Linux 主机联调画面 | [Simulate.png](images/Simulate.png) |
+| System architecture in English | [PNG](images/SMART_AI_GLASSES_EN.png) · [SVG](images/SMART_AI_GLASSES_EN.svg) |
+| System architecture in Chinese | [PNG](images/SMART_AI_GLASSES_ZH.png) · [SVG](images/SMART_AI_GLASSES_ZH.svg) |
+| Host preview | [English](images/Simulate_EN.png) · [Chinese](images/Simulate.png) |
 
-系统架构图描述整机方案；软件实现与验证范围以模块文档为准。
-主 README 使用 PNG 预览，SVG 用于矢量查看。更新图示时须同步生成对应语言的 PNG，保持两个版本内容一致。
-SVG 中的文字已转为矢量轮廓，不依赖脚本、系统字体或外部资源。重新导出时应保持这一兼容性。
+The diagrams present the system design. Consult the module guides for implementation details.
+Regenerate the corresponding README PNG when changing either SVG. Keep text as vector outlines so the diagrams render without system fonts, scripts or external resources.

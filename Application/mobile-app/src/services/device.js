@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import { reactive } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { createHostDevice } from './host-device.js'
@@ -16,7 +17,8 @@ device.subscribe((next) => {
       state.transfers.some((previous) => previous.id === t.id && previous.status !== 'done'),
   )
   Object.assign(state, next)
-  if (completed && next.settings.notifications) toast(`传输完成：${completed.name}`)
+  if (completed && next.settings.notifications)
+    toast(tr('Transfer complete · {name}', { name: completed.name }))
   if (lostBinding) tab('setup')
 })
 let timer
@@ -41,7 +43,7 @@ export function tab(page) {
   uni.reLaunch({
     url: `/${route}`,
     fail: () => {
-      if (currentRoute() !== route) toast('页面切换未完成，请重试')
+      if (currentRoute() !== route) toast(tr('Could not switch pages. Try again.'))
     },
     complete: () => {
       if (switchingTo === route) switchingTo = ''
@@ -52,14 +54,14 @@ export function back() {
   if (getCurrentPages().length > 1) uni.navigateBack()
   else tab('home')
 }
-export const toast = (title) => uni.showToast({ title, icon: 'none', duration: 2200 })
+export const toast = (title) => uni.showToast({ title: tr(title), icon: 'none', duration: 2200 })
 export async function act(action, message) {
   try {
     const result = await action()
     if (message) toast(message)
     return result
   } catch (e) {
-    toast(e.message || '操作失败，请重试')
+    toast(tr(e.message) || tr('Action failed. Try again.'))
     return null
   }
 }
@@ -67,8 +69,8 @@ export function confirm(title, content, action) {
   uni.showModal({
     title,
     content,
-    confirmText: '确定',
-    cancelText: '取消',
+    confirmText: tr('Confirm'),
+    cancelText: tr('Cancel'),
     confirmColor: '#315ce8',
     success: (result) => {
       if (result.confirm) act(action)
@@ -81,4 +83,5 @@ export function formatSize(bytes) {
   return bytes + ' B'
 }
 export const kindLabel = (kind) =>
-  ({ photo: '照片', video: '录像', audio: '录音', note: '文档' })[kind] || '文件'
+  ({ photo: tr('Photos'), video: tr('Video'), audio: tr('Audio'), note: tr('Docs') })[kind] ||
+  tr('Files')

@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from '../../services/i18n.js'
 import { ref, computed } from 'vue'
 import AppShell from '../../components/AppShell.vue'
 import AppIcon from '../../components/AppIcon.vue'
@@ -13,53 +14,71 @@ const history = computed(() =>
 )
 const list = computed(() => (filter.value === 'active' ? active.value : history.value))
 const labels = {
-  queued: '等待传输',
-  running: '传输中',
-  paused: '已暂停',
-  failed: '传输失败',
-  done: '已完成',
-  cancelled: '已取消',
+  get queued() {
+    return tr('Queued')
+  },
+  get running() {
+    return tr('Transferring')
+  },
+  get paused() {
+    return tr('Paused')
+  },
+  get failed() {
+    return tr('Failed')
+  },
+  get done() {
+    return tr('Completed')
+  },
+  get cancelled() {
+    return tr('Cancelled')
+  },
 }
 </script>
 <template>
-  <AppShell title="文件传输" subtitle="从眼镜到手机，让记录自由流动。" previous>
+  <AppShell
+    :title="tr('Transfers')"
+    :subtitle="tr('Send files between your phone and glasses.')"
+    previous
+  >
     <view class="transfer-link">
       <view class="link-end">
         <view class="link-symbol"><AppIcon name="glasses" color="#667eea" :size="29" /></view>
         <text>LVGL</text>
       </view>
       <view class="link-middle">
-        <text>{{ state.connected ? '已配对连接' : '连接已断开' }}</text>
+        <text>{{ state.connected ? tr('Paired and connected') : tr('Disconnected') }}</text>
         <view class="link-line">
           <view />
           <AppIcon name="transfer" color="#96a6cc" :size="18" />
           <view />
         </view>
-        <text class="link-speed">实际文件内容传输</text>
+        <text class="link-speed">{{ tr('File transfer') }}</text>
       </view>
       <view class="link-end">
         <view class="link-symbol phone-symbol"><view class="phone-outline" /></view>
-        <text>这台手机</text>
+        <text>{{ tr('This phone') }}</text>
       </view>
     </view>
     <view class="segmented">
       <button :class="{ active: filter === 'active' }" @click="filter = 'active'">
-        进行中 {{ active.length ? `(${active.length})` : '' }}
+        {{ tr('Active') }} {{ active.length ? `(${active.length})` : '' }}
       </button>
       <button :class="{ active: filter === 'history' }" @click="filter = 'history'">
-        已结束 {{ history.length ? `(${history.length})` : '' }}
+        {{ tr('History') }} {{ history.length ? `(${history.length})` : '' }}
       </button>
     </view>
     <view v-if="!list.length" class="empty">
       <view class="empty-icon"><AppIcon name="transfer" color="#8b9cbd" :size="30" /></view>
-      <text class="row-title">{{ filter === 'active' ? '传输队列很清爽' : '还没有传输记录' }}</text>
+      <text class="row-title">
+        {{ filter === 'active' ? tr('Queue is empty') : tr('No transfers yet') }}
+      </text>
       <text class="row-subtitle">
-        在文件管理中选择文件，
+        {{ tr('Choose a file in File manager') }}
         <br />
-        即可开始体验双向传输。
+        {{ tr('to send it in either direction.') }}
       </text>
       <button class="primary" @click="go('files')">
-        选择文件
+        {{ tr('Choose files') }}
         <AppIcon name="arrow" :size="17" color="#fff" />
       </button>
     </view>
@@ -71,7 +90,7 @@ const labels = {
         <view class="grow">
           <text class="row-title truncate">{{ task.name }}</text>
           <text class="row-subtitle">
-            {{ task.destination === 'phone' ? '眼镜 → 手机' : '手机 → 眼镜' }} ·
+            {{ task.destination === 'phone' ? tr('Glasses → Phone') : tr('Phone → Glasses') }} ·
             {{ formatSize(task.size) }}
           </text>
         </view>
@@ -89,14 +108,14 @@ const labels = {
           }"
         />
       </view>
-      <text v-if="task.reason" class="task-reason">{{ task.reason }}</text>
+      <text v-if="task.reason" class="task-reason">{{ tr(task.reason) }}</text>
       <view class="task-actions">
         <button
           v-if="['queued', 'running'].includes(task.status)"
           @click="act(() => device.transferAction(task.id, 'pause'))"
         >
           <AppIcon name="pause" :size="14" color="#667eea" />
-          暂停
+          {{ tr('Pause') }}
         </button>
         <button
           v-if="['paused', 'failed'].includes(task.status)"
@@ -104,26 +123,30 @@ const labels = {
           @click="act(() => device.transferAction(task.id, 'resume'))"
         >
           <AppIcon name="play" :size="14" color="#667eea" />
-          {{ task.status === 'failed' ? '重试' : '继续' }}
+          {{ task.status === 'failed' ? tr('Retry') : tr('Resume') }}
         </button>
         <button
           v-if="!['done', 'cancelled'].includes(task.status)"
           @click="act(() => device.transferAction(task.id, 'cancel'))"
         >
-          取消
+          {{ tr('Cancel') }}
         </button>
         <button v-if="task.status === 'done'" @click="go('files', `location=${task.destination}`)">
-          查看文件
+          {{ tr('View file') }}
           <AppIcon name="arrow" :size="14" color="#667eea" />
         </button>
       </view>
     </view>
     <button v-if="list.length" class="secondary wide" style="margin-top: 22px" @click="go('files')">
       <AppIcon name="plus" :size="18" color="#667eea" />
-      添加传输
+      {{ tr('Add transfer') }}
     </button>
     <view class="notice" style="margin-top: 24px">
-      文件只有在传输完成后才会出现在目标目录。刷新页面会暂停未完成的任务，可手动继续。
+      {{
+        tr(
+          'Files appear at the destination once complete. Reloading pauses unfinished transfers. Tap Resume to continue.',
+        )
+      }}
     </view>
   </AppShell>
 </template>

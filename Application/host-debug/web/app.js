@@ -2,7 +2,7 @@ const screen = document.querySelector('#screen')
 const status = document.querySelector('#status')
 const pages = document.querySelector('#pages')
 const connection = document.querySelector('#connection')
-const names = [
+const chineseNames = [
   '菜单',
   'AI 助手',
   '实时翻译',
@@ -24,7 +24,65 @@ let stopped = false
 let frameURL = ''
 let lastSequence = -1
 
-for (const [value, text] of names.entries()) pages.add(new Option(text, value))
+const englishNames = [
+  'Menu',
+  'AI Chat',
+  'Translate',
+  'Phone',
+  'Recorder',
+  'Camera',
+  'Files',
+  'Notes',
+  'Web Reader',
+  'Settings',
+  'Apps',
+  'Games',
+  'Focus',
+  'Navigation',
+  'Cycling',
+  'Pair device',
+]
+const languageKey = 'v821-debug.language'
+let chinese = false
+try {
+  chinese = localStorage.getItem(languageKey) === 'zh'
+} catch {
+  /* session only */
+}
+const tr = (en, zh) => (chinese ? zh : en)
+function renderLanguage() {
+  document.documentElement.lang = tr('en', 'zh-CN')
+  for (const node of document.querySelectorAll('[data-zh]')) {
+    node.dataset.en ??= node.textContent
+    node.textContent = tr(node.dataset.en, node.dataset.zh)
+  }
+  for (const attr of ['title', 'alt', 'placeholder', 'aria-label']) {
+    for (const node of document.querySelectorAll(`[data-zh-${attr}]`)) {
+      if (!node.hasAttribute('data-en-' + attr))
+        node.setAttribute('data-en-' + attr, node.getAttribute(attr))
+      node.setAttribute(
+        attr,
+        tr(node.getAttribute('data-en-' + attr), node.getAttribute('data-zh-' + attr)),
+      )
+    }
+  }
+  const selected = pages.value
+  const names = tr(englishNames, chineseNames)
+  pages.replaceChildren(...names.map((name, i) => new Option(name, i)))
+  if (selected) pages.value = selected
+  lastSequence = -1
+}
+renderLanguage()
+document.querySelector('#language').onclick = () => {
+  chinese = !chinese
+  try {
+    localStorage.setItem(languageKey, tr('en', 'zh'))
+  } catch {
+    /* session only */
+  }
+  renderLanguage()
+  command({ op: 'inspect' }, true)
+}
 
 async function command(body, quiet = false) {
   try {
@@ -35,26 +93,32 @@ async function command(body, quiet = false) {
       signal: AbortSignal.timeout(5000),
     })
     const result = await response.json()
-    if (!response.ok || !result.ok) throw new Error(result.error || 'LVGL 未响应')
+    if (!response.ok || !result.ok) throw new Error(tr('No response from LVGL', 'LVGL 未响应'))
     screen.dataset.width = result.width
     screen.dataset.height = result.height
     screen.style.aspectRatio = `${result.width} / ${result.height}`
     document.querySelector('#resolution').textContent = `LVGL · ${result.width} × ${result.height}`
     pages.value = String(result.page)
-    connection.textContent = result.paired ? '已配对' : '等待配对'
-    if (!quiet) status.textContent = 'LVGL 已响应'
+    connection.textContent = result.paired
+      ? tr('Paired', '已配对')
+      : tr('Waiting for pairing', '等待配对')
+    if (!quiet) status.textContent = tr('LVGL responded', 'LVGL 已响应')
     if (result.message_sequence !== lastSequence) {
       lastSequence = result.message_sequence
       document.querySelector('#phone-message').textContent =
-        result.last_message || '配对后，在手机端“功能 → 消息投送”发送文字。'
+        result.last_message ||
+        tr(
+          'After pairing, go to Features → Send message on your phone.',
+          '配对后，在手机端“功能 → 消息投送”发送文字。',
+        )
       document.querySelector('#message-state').textContent = result.last_message
-        ? 'LVGL 已接收'
-        : '等待发送'
+        ? tr('Received by LVGL', 'LVGL 已接收')
+        : tr('Waiting for a message', '等待发送')
     }
     return result
-  } catch (error) {
-    connection.textContent = '连接中断'
-    status.textContent = error.message
+  } catch {
+    connection.textContent = tr('Disconnected', '连接中断')
+    status.textContent = tr('No response from LVGL', 'LVGL 未响应')
     return null
   }
 }
@@ -94,13 +158,13 @@ async function pollFrame() {
   if (stopped) return
   try {
     const response = await fetch('/api/host/frame.png', { signal: AbortSignal.timeout(5000) })
-    if (!response.ok) throw new Error('LVGL 画面暂不可用')
+    if (!response.ok) throw new Error(tr('LVGL frame unavailable', 'LVGL 画面暂不可用'))
     const next = URL.createObjectURL(await response.blob())
     screen.src = next
     if (frameURL) URL.revokeObjectURL(frameURL)
     frameURL = next
-  } catch (error) {
-    status.textContent = error.message
+  } catch {
+    status.textContent = tr('LVGL frame unavailable', 'LVGL 画面暂不可用')
   }
   if (!stopped) setTimeout(pollFrame, 200)
 }

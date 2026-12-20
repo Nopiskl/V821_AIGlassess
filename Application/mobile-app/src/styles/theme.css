@@ -95,4 +95,11 @@ text { line-height: 1.5; }
 @media (max-width: 350px) { .app-shell { padding-left: 18px; padding-right: 18px; } .page-title { font-size: 25px; } .card { padding: 16px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-/* Keep the testing entry inside the centered phone viewport and clear of the tabs. */
+.top-line .language-toggle { flex-shrink: 0; border-radius: 12px; font-size: 12px; padding: 6px 10px; color: var(--accent); background: var(--soft); letter-spacing: normal; }
+html[lang="en"] .app-shell { overflow-wrap: anywhere; }
+html[lang="en"] .app-shell .chip { padding-inline: 10px; }
+@media (max-width: 360px) {
+  .top-line { letter-spacing: .5px; }
+  .demo-badge { letter-spacing: 0; padding-left: 0; }
+  html[lang="en"] .app-shell .page-title { font-size: 24px; }
+}

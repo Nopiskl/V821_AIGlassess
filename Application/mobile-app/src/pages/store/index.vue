@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from '../../services/i18n.js'
 import { ref, computed } from 'vue'
 import AppShell from '../../components/AppShell.vue'
 import AppIcon from '../../components/AppIcon.vue'
@@ -7,59 +8,67 @@ import { catalog } from '../../services/catalog.js'
 import { state, device, go, usePairedPage, toast } from '../../services/device.js'
 usePairedPage()
 const search = ref(''),
-  filter = ref('全部'),
+  filter = ref('All'),
   selected = ref(null)
 const list = computed(() =>
   catalog.filter(
     (item) =>
-      (filter.value === '全部' || item.category === filter.value) &&
-      (item.name + item.description).includes(search.value.trim()),
+      (filter.value === 'All' || item.category === filter.value) &&
+      (item.name + item.description).toLowerCase().includes(search.value.trim().toLowerCase()),
   ),
 )
 function useItem(item) {
   selected.value = null
   if (item.theme) {
     device.settings({ theme: item.theme })
-    toast('手机界面主题已更新')
+    toast(tr('Phone theme updated'))
   } else go(item.action, item.query)
 }
 </script>
 <template>
-  <AppShell title="发现更多可能" eyebrow="为你的眼镜生活，添一点新意。" active="store">
+  <AppShell
+    :title="tr('Explore')"
+    :eyebrow="tr('Tools and themes for your glasses')"
+    active="store"
+  >
     <view class="search-field">
       <AppIcon name="search" color="#9aa5b8" :size="19" />
-      <input v-model="search" placeholder="搜索工具、主题或模板" aria-label="搜索商店" />
+      <input
+        v-model="search"
+        :placeholder="tr('Search tools, themes or templates')"
+        :aria-label="tr('Search store')"
+      />
     </view>
     <button v-if="!search" class="store-featured" @click="selected = catalog[0]">
       <view class="store-orbit orbit-a" />
       <view class="store-orbit orbit-b" />
-      <text class="featured-tag">本周灵感 / COLLECTION 01</text>
+      <text class="featured-tag">{{ tr('THIS WEEK / COLLECTION 01') }}</text>
       <text class="featured-title">
-        轻装出发。
+        {{ tr('Travel light.') }}
         <br />
-        把世界，装进视野。
+        {{ tr('Take in the view.') }}
       </text>
-      <text class="featured-desc">一份清单，开启下一段旅程。</text>
+      <text class="featured-desc">{{ tr('Pack for your next trip with one list.') }}</text>
       <view class="featured-bottom">
-        <text>探索出行模板</text>
+        <text>{{ tr('Explore travel template') }}</text>
         <view class="featured-arrow"><AppIcon name="arrow" color="#fff" :size="18" /></view>
       </view>
       <view class="travel-symbol"><AppIcon name="compass" color="#dee5ff" :size="68" /></view>
     </button>
     <view class="chips">
       <button
-        v-for="category in ['全部', '工具', '主题', '模板']"
+        v-for="category in ['All', 'Tools', 'Themes', 'Templates']"
         :key="category"
         class="chip"
         :class="{ active: filter === category }"
         @click="filter = category"
       >
-        {{ category }}
+        {{ tr(category) }}
       </button>
     </view>
     <view class="section-heading" style="margin-top: 22px">
-      <text class="section-title">为你精选</text>
-      <text class="pill neutral">本地内容目录</text>
+      <text class="section-title">{{ tr('Top picks') }}</text>
+      <text class="pill neutral">{{ tr('Local catalog') }}</text>
     </view>
     <view class="store-list">
       <button v-for="item in list" :key="item.id" class="store-item" @click="selected = item">
@@ -69,19 +78,23 @@ function useItem(item) {
         <view class="grow">
           <view class="row" style="gap: 7px">
             <text class="row-title">{{ item.name }}</text>
-            <text v-if="state.savedApps.includes(item.id)" class="saved-dot">已收藏</text>
+            <text v-if="state.savedApps.includes(item.id)" class="saved-dot">
+              {{ tr('Saved') }}
+            </text>
           </view>
           <text class="row-subtitle">{{ item.description }}</text>
-          <text class="item-tag">{{ item.category }} · {{ item.tag }}</text>
+          <text class="item-tag">{{ tr(item.category) }} · {{ item.tag }}</text>
         </view>
         <AppIcon name="plus" :size="17" color="#8b98b4" />
       </button>
     </view>
     <view v-if="!list.length" class="empty">
-      <text class="row-title">没有找到相关内容</text>
-      <text class="row-subtitle">试试其他关键词或分类。</text>
+      <text class="row-title">{{ tr('No matches') }}</text>
+      <text class="row-subtitle">{{ tr('Try another keyword or category.') }}</text>
     </view>
-    <text class="store-footnote">收藏与主题仅保存在本地，暂不提供眼镜应用安装。</text>
+    <text class="store-footnote">
+      {{ tr('Favorites and themes are local. The store cannot install apps on your glasses.') }}
+    </text>
     <Sheet :open="!!selected" :title="selected?.name" @close="selected = null">
       <template v-if="selected">
         <view class="detail-icon" :style="{ background: selected.color + '16' }">
@@ -92,7 +105,7 @@ function useItem(item) {
         <view class="button-row">
           <button class="secondary" @click="device.saveApp(selected.id)">
             <AppIcon name="heart" :size="18" color="#667eea" />
-            {{ state.savedApps.includes(selected.id) ? '取消收藏' : '收藏' }}
+            {{ state.savedApps.includes(selected.id) ? tr('Unsave') : tr('Save favorite') }}
           </button>
           <button class="primary" @click="useItem(selected)">{{ selected.label }}</button>
         </view>

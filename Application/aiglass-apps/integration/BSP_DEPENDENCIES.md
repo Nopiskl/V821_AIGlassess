@@ -1,36 +1,24 @@
-# BSP 依赖边界
+# BSP dependencies
 
-独立构建入口以本补丁包的 `apps/` 为主程序源码，不读取 BSP 中的
-`platform/allwinner/eyesee-apps/demo_ai_glass`，也不通过软链接引用 BSP 的
-`device/`、`platform/` 或 `openwrt/package/` 目录。
+**English** · [中文](BSP_DEPENDENCIES_CN.md)
 
-编译时仅从 `AIGLASS_BSP_ROOT` 使用以下 BSP 产物：
+The standalone build compiles the local `apps/` tree. It reads no sources from BSP `platform/allwinner/eyesee-apps/demo_ai_glass` and needs no symlinks to BSP `device/`, `platform/` or `openwrt/package/`.
 
-- `out/v821/<board>/openwrt/staging_dir/toolchain`：RISC-V musl 交叉工具链；
-- `out/v821/<board>/openwrt/staging_dir/target`：无线、RT Media、Eyesee MPP、
-  RTSP、PDET 等头文件和库；
-- `out/v821/kernel/build/user_headers`：AGLink 等内核 UAPI。
+It consumes these artifacts under `AIGLASS_BSP_ROOT`.
 
-本仓库统一入口 `make -C Application ...` 默认 `<board>=aiglass_fastboot`。
-`SDK/TinaLinux 5.0` 只提供板级补丁，无法单独生成这些产物；需要通过
-`AIGLASS_BSP_ROOT` 指向完整的 Tina V821 BSP。
+- `out/v821/<board>/openwrt/staging_dir/toolchain` supplies the RISC-V musl cross-toolchain.
+- `out/v821/<board>/openwrt/staging_dir/target` supplies wireless, RT Media, Eyesee MPP, RTSP and PDET headers and libraries.
+- `out/v821/kernel/build/user_headers` supplies kernel UAPI including AGLink.
 
-`make bsp-prepare` 会构建上述依赖，但不会构建 BSP 内的 `demo_ai_glass`。
-BSP 已具备上述产物时，执行 `make doctor` 检查后即可编译。
+`make -C Application ...` defaults to `aiglass_fastboot`. Set `AIGLASS_BSP_ROOT` to a full Tina V821 BSP. The repository's `SDK/TinaLinux 5.0` provides board patches only.
 
-`scripts/bsp-package.sh` 的依赖包含 wirelesscommon、wifimanager、libawion、
-libcedarc、person_detection、motion_detection、RT Media、Eyesee MPP 和 RTSP，
-对应应用 Makefile 中引用的无线、编解码、检测及媒体库。
+`make bsp-prepare` builds these dependencies independently of the BSP's `demo_ai_glass`. If the artifacts already exist, run `make doctor` before compiling. `scripts/bsp-package.sh` includes wirelesscommon, wifimanager, libawion, libcedarc, person_detection, motion_detection, RT Media, Eyesee MPP and RTSP to match the application Makefiles.
 
-## 与固件构建集成
+## Firmware integration
 
-独立构建生成的 overlay 可通过 `make install DESTDIR=/absolute/path/to/rootfs`
-安装到已展开的目标 rootfs，然后由完整 BSP 打包镜像。该步骤应在 BSP 完成 rootfs
-生成之后执行，避免后续 BSP 包安装覆盖应用产物。
+To install the standalone overlay, run `make install DESTDIR=/absolute/path/to/rootfs` on the expanded rootfs after BSP package installation and before building the final image. This order avoids later package overwrites.
 
-若要沿用完整 BSP 自带的 `ai-glass` OpenWrt 包构建链，需要将本目录的 `apps/`
-内容复制到 BSP 的 `platform/allwinner/eyesee-apps/demo_ai_glass/`。在仓库根目录
-执行，`AIGLASS_BSP_ROOT` 为已应用板级补丁的完整 BSP：
+To use the BSP's native `ai-glass` OpenWrt package instead, first save any BSP source edits. **The copy overwrites matching files.** Run from this repository's root with the board patches already applied to the full BSP.
 
 ```bash
 export AIGLASS_BSP_ROOT=/absolute/path/to/tina-v821-release
@@ -40,23 +28,14 @@ test -f "$AIGLASS_BSP_ROOT/build/envsetup.sh" && \
         "$AIGLASS_BSP_ROOT/platform/allwinner/eyesee-apps/demo_ai_glass/"
 ```
 
-复制会覆盖 BSP 中的同名源码，应先保存 BSP 侧已有的修改。随后按 BSP 原生流程
-加载环境、`lunch v821-aiglass_fastboot-tina`，清理并重建其 `ai-glass` 包及固件。
-本仓库的 fastboot `defconfig` 已选中 `ai-glass`、`ai-glass-lib` 和全部 7 个子应用，
-不需要另外新增一套同名 OpenWrt 包。
+Load the BSP environment, run `lunch v821-aiglass_fastboot-tina`, then clean and rebuild the native `ai-glass` package and firmware. The fastboot `defconfig` selects `ai-glass`, `ai-glass-lib` and all seven applications. Use the existing package and rules supplied by the BSP.
 
-两种方式的构建入口各自独立：仅修改本目录的源码不会自动更新 BSP 中已复制的
-副本。仓库不包含完整 BSP 的原生包规则，原生包编译和整机功能需要在
-完整 BSP 与目标板上验证。
+These builds have independent source trees. Repeat the copy when updating the BSP's version.
 
-## 运行时依赖
+## Runtime dependencies
 
-受控模式可选 `media` 开发库沿用 video 的 RT Media、MPP 与 AGLink 依赖。
-该目标不构建界面程序，接口与链接方法见 [受控媒体接口](CONTROLLED_MEDIA.md)。
+The optional `media` library reuses the video program's RT Media, MPP and AGLink dependencies. It provides a [controlled media API](CONTROLLED_MEDIA.md) without a UI executable.
 
-二进制 `make package` 打包本工程生成的 `ai_glass_*`、`libaglink.so`，以及
-`log_handle.sh`、`rtc_init.sh`、`v821-mode.sh`。其他运行库由 BSP 固件/OpenWrt 包提供。
+`make package` includes `ai_glass_*`, `libaglink.so`, `log_handle.sh`, `rtc_init.sh` and `v821-mode.sh`. BSP firmware and OpenWrt supply other runtime libraries.
 
-BSP 的 `wirelesscommon`、`wifimanager` 等依赖主要以 `.so` 形式提供。
-源码发布包禁止目录软链接；ELF 的动态链接依赖由目标固件提供。
-全静态链接需要 BSP 提供每个依赖及其传递依赖的静态库，并重新核对许可证和链接顺序。
+Dependencies such as `wirelesscommon` and `wifimanager` generally ship as shared objects. Source archives reject symlinks. The target firmware resolves ELF runtime dependencies. A fully static build requires static archives for every direct and transitive dependency, plus a review of licensing and link order.

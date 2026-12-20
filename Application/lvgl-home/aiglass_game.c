@@ -8,7 +8,7 @@ typedef struct {
     int x, y, enemy_x, enemy_y, bullet_x, bullet_y, velocity;
     int width, height;
     unsigned mode, score, rng, frames;
-    bool paused, over, shot;
+    bool paused, over, shot, chinese;
 } game_t;
 
 static unsigned random_value(game_t *g)
@@ -46,7 +46,9 @@ static void spawn_enemy(game_t *g)
 static void render(game_t *g)
 {
     char label[96];
-    snprintf(label, sizeof(label), "得分 %u%s", g->score, g->over ? "  结束 / 确认重试" : g->paused ? "  已暂停" : "");
+    const char *state = g->over ? (g->chinese ? "  结束 / 确认重试" : "  Game over / Enter to retry") :
+                        g->paused ? (g->chinese ? "  已暂停" : "  Paused") : "";
+    snprintf(label, sizeof(label), g->chinese ? "得分 %u%s" : "Score %u%s", g->score, state);
     lv_label_set_text(g->score_label, label);
     lv_obj_set_pos(g->player, (lv_coord_t)g->x, (lv_coord_t)g->y);
     lv_obj_set_pos(g->enemy, (lv_coord_t)g->enemy_x, (lv_coord_t)g->enemy_y);
@@ -105,6 +107,11 @@ static void destroy(lv_event_t *event)
 
 lv_obj_t *aiglass_game_create(lv_obj_t *parent, unsigned mode, const lv_font_t *font)
 {
+    return aiglass_game_create_localized(parent, mode, font, false);
+}
+
+lv_obj_t *aiglass_game_create_localized(lv_obj_t *parent, unsigned mode, const lv_font_t *font, bool chinese)
+{
     if (!parent || mode > 3) return NULL;
     game_t *g = calloc(1, sizeof(*g));
     if (!g) return NULL;
@@ -116,6 +123,7 @@ lv_obj_t *aiglass_game_create(lv_obj_t *parent, unsigned mode, const lv_font_t *
     g->width = lv_obj_get_content_width(parent);
     g->height = lv_obj_get_content_height(parent);
     if (g->width < 120 || g->height < 100) { lv_obj_del(g->root); free(g); return NULL; }
+    g->chinese = chinese;
     g->mode = mode;
     g->rng = lv_tick_get() | 1U;
     lv_obj_set_user_data(g->root, g);

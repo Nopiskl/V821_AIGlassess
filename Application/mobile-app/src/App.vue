@@ -1,7 +1,11 @@
 <script setup>
 import { onLaunch } from '@dcloudio/uni-app'
 import { startDevice } from './services/device.js'
-onLaunch(startDevice)
+import { initLanguage } from './services/i18n.js'
+onLaunch(() => {
+  initLanguage()
+  startDevice()
+})
 </script>
 
 <style>

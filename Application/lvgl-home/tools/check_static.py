@@ -101,7 +101,7 @@ def main():
                 if tree.root_node.has_error:
                     raise ValueError(f'C grammar error in {source}')
             print('PASS: local MPP/controlled media/entry C grammar; full MPP type checking requires V821 BSP headers')
-        print('Layout formulas require separate review; device and runtime behavior are not validated by this script.')
+        print('For layout and runtime checks, see Application/host-debug/README.md.')
         return 0
     except (OSError, ValueError, SyntaxError, subprocess.CalledProcessError) as error:
         print(f'FAIL: {error}', file=sys.stderr)

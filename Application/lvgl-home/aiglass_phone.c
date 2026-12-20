@@ -98,7 +98,7 @@ static int upload_chunk(ag_services_t *s, cJSON *request, cJSON *reply)
         cJSON_AddNumberToObject(reply, "offset", (double)(offset + length));
         cJSON_AddBoolToObject(reply, "final", final);
         if (final) {
-            ag_result_t event = {.operation = AG_PHONE_MESSAGE};
+            ag_result_t event = {.operation = AG_PHONE_MESSAGE, .phone_event = AG_PHONE_FILE_RECEIVED};
             snprintf(event.text, sizeof(event.text), "File received: %s", name);
             snprintf(event.detail, sizeof(event.detail), "inbox/%s", name);
             ag_publish(s, &event);
@@ -243,7 +243,7 @@ static int dispatch(ag_services_t *s, cJSON *request, cJSON *reply)
         if (!*text) return -EINVAL;
         int rc = ag_write_note(s, name, text, false);
         if (!rc) {
-            ag_result_t event = {.operation = AG_PHONE_MESSAGE};
+            ag_result_t event = {.operation = AG_PHONE_MESSAGE, .phone_event = AG_PHONE_NOTE_RECEIVED};
             snprintf(event.text, sizeof(event.text), "Note received: %s", name);
             snprintf(event.detail, sizeof(event.detail), "notes/%s", name);
             ag_publish(s, &event);
@@ -253,7 +253,7 @@ static int dispatch(ag_services_t *s, cJSON *request, cJSON *reply)
     } else if (!strcmp(op, "rename") || !strcmp(op, "delete")) {
         int rc = mutate_file(s, request, !strcmp(op, "rename"));
         if (!rc) {
-            ag_result_t event = {.operation = AG_PHONE_MESSAGE};
+            ag_result_t event = {.operation = AG_PHONE_MESSAGE, .phone_event = AG_PHONE_FILES_CHANGED};
             ag_copy(event.detail, sizeof(event.detail), string_value(request, "path"));
             ag_copy(event.text, sizeof(event.text), "Phone updated files");
             ag_publish(s, &event);

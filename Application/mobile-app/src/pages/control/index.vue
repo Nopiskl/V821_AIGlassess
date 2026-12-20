@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from '../../services/i18n.js'
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import AppShell from '../../components/AppShell.vue'
@@ -7,20 +8,46 @@ import { go, usePairedPage } from '../../services/device.js'
 usePairedPage()
 const mode = ref('photo')
 const modes = [
-  { id: 'photo', name: '拍照', icon: 'camera' },
-  { id: 'video', name: '录像', icon: 'video' },
-  { id: 'audio', name: '录音', icon: 'mic' },
+  {
+    id: 'photo',
+    get name() {
+      return tr('Photo')
+    },
+    icon: 'camera',
+  },
+  {
+    id: 'video',
+    get name() {
+      return tr('Video')
+    },
+    icon: 'video',
+  },
+  {
+    id: 'audio',
+    get name() {
+      return tr('Audio')
+    },
+    icon: 'mic',
+  },
 ]
 onLoad((query) => {
   if (modes.some((item) => item.id === query.mode)) mode.value = query.mode
 })
 </script>
 <template>
-  <AppShell title="眼镜遥控" subtitle="相机与麦克风功能。" previous>
-    <view class="notice error">主机联调未接入相机和麦克风。拍照、录像、录音暂不可用。</view>
+  <AppShell
+    :title="tr('Remote control')"
+    :subtitle="tr('Camera and microphone controls.')"
+    previous
+  >
+    <view class="notice error">
+      {{
+        tr('Host mode has no camera or microphone. Photo, video and audio capture are unavailable.')
+      }}
+    </view>
     <view class="control-preview">
       <AppIcon :name="modes.find((item) => item.id === mode).icon" :size="48" color="#9daaca" />
-      <text>需要设备端媒体接口</text>
+      <text>{{ tr('Requires device media support') }}</text>
     </view>
     <view class="mode-tabs">
       <button
@@ -35,14 +62,14 @@ onLoad((query) => {
     <view class="shutter-row">
       <button class="shutter-side" @click="go('files')">
         <AppIcon name="folder" color="#8a94a7" :size="22" />
-        <text>文件</text>
+        <text>{{ tr('Files') }}</text>
       </button>
-      <button class="shutter" disabled aria-label="媒体功能不可用">
+      <button class="shutter" disabled :aria-label="tr('Media controls unavailable')">
         <AppIcon :name="modes.find((item) => item.id === mode).icon" color="#fff" :size="29" />
       </button>
       <button class="shutter-side" @click="go('device')">
         <AppIcon name="settings" color="#8a94a7" :size="22" />
-        <text>设备</text>
+        <text>{{ tr('Device') }}</text>
       </button>
     </view>
   </AppShell>

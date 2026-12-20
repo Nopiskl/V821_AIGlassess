@@ -1,13 +1,14 @@
 {
-  "name": "V821 视界",
+  "name": "V821 Vision",
   "appid": "",
-  "description": "V821 智能眼镜手机伴侣 · 设备伴侣",
+  "description": "Companion for V821 AI Glasses",
   "versionName": "0.1.0",
   "versionCode": "100",
   "vueVersion": "3",
+  "locale": "en",
   "uniStatistics": { "enable": false },
   "h5": {
-    "title": "V821 · 视界",
+    "title": "V821 · Vision",
     "router": { "mode": "hash", "base": "./" }
   }
 }

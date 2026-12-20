@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from '../../services/i18n.js'
 import { computed, ref, watch } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
 import AppShell from '../../components/AppShell.vue'
@@ -25,6 +26,7 @@ const location = ref('glasses'),
   search = ref(''),
   managing = ref(false),
   ids = ref([])
+const folderSheet = ref(false)
 const selected = ref(null),
   rename = ref(false),
   newName = ref(''),
@@ -32,13 +34,38 @@ const selected = ref(null),
   previewURL = ref(''),
   importing = ref(false)
 const categories = [
-  { id: 'all', name: '全部' },
-  { id: 'photo', name: '照片' },
-  { id: 'video', name: '录像' },
-  { id: 'audio', name: '录音' },
-  { id: 'note', name: '文档' },
+  {
+    id: 'all',
+    get name() {
+      return tr('All')
+    },
+  },
+  {
+    id: 'photo',
+    get name() {
+      return tr('Photos')
+    },
+  },
+  {
+    id: 'video',
+    get name() {
+      return tr('Video')
+    },
+  },
+  {
+    id: 'audio',
+    get name() {
+      return tr('Audio')
+    },
+  },
+  {
+    id: 'note',
+    get name() {
+      return tr('Docs')
+    },
+  },
 ]
-const folders = ['所有目录', '媒体', '笔记', '收件箱'],
+const folders = computed(() => [tr('All folders'), tr('Media'), tr('Notes'), tr('Inbox')]),
   folderKeys = ['all', 'media', 'notes', 'inbox']
 const list = computed(() =>
   state.files.filter(
@@ -83,7 +110,7 @@ async function openFile(file) {
         ? await device.contents(file, file.kind === 'photo' ? MAX_FILE_BYTES : 8192)
         : await blobAction('get', file.blobId)
       if (selected.value?.id !== file.id) return
-      if (!blob) throw new Error('文件内容已被清理，请重新导入')
+      if (!blob) throw new Error(tr('File data was cleared. Import it again.'))
       if (file.kind === 'photo') previewURL.value = URL.createObjectURL(blob)
       else if (/\.(txt|md|json|csv)$/i.test(file.name))
         preview.value = (await blob.slice(0, 8192).text()).slice(0, 8192)
@@ -98,7 +125,7 @@ function closeFile() {
   clearPreview()
 }
 async function transfer(file) {
-  const task = await act(() => device.transfer(file.id), '已加入传输队列')
+  const task = await act(() => device.transfer(file.id), tr('Added to queue'))
   if (task) {
     closeFile()
     go('transfers')
@@ -109,15 +136,18 @@ async function saveName() {
     const updated = await device.renameFile(selected.value.id, newName.value)
     selected.value = updated || state.files.find((f) => f.id === selected.value.id)
     rename.value = false
-    toast('名称已更新')
+    toast(tr('Name updated'))
   } catch (e) {
     toast(e.message)
   }
 }
 function remove(targets) {
   confirm(
-    '删除文件',
-    `将从${location.value === 'glasses' ? '设备目录' : '手机本地目录'}中删除 ${targets.length} 个文件。`,
+    tr('Delete files'),
+    tr('Delete {count} file(s) from {location}?', {
+      location: location.value === 'glasses' ? tr('your glasses') : tr('this phone'),
+      count: targets.length,
+    }),
     async () => {
       const removed = state.files.filter((f) => targets.includes(f.id))
       await device.deleteFiles(targets)
@@ -126,7 +156,7 @@ function remove(targets) {
       for (const file of removed)
         if (file.blobId && !state.files.some((f) => f.blobId === file.blobId))
           await blobAction('delete', file.blobId)
-      toast('文件已删除')
+      toast(tr('Files deleted'))
     },
   )
 }
@@ -140,7 +170,7 @@ function chooseFile() {
       let key
       await act(async () => {
         const item = result.tempFiles[0]
-        if (item.size > MAX_FILE_BYTES) throw new Error('单个文件最大支持 32 MiB')
+        if (item.size > MAX_FILE_BYTES) throw new Error(tr('Each file can be up to 32 MiB.'))
         const blob = item.file instanceof Blob ? item.file : await (await fetch(item.path)).blob()
         key = `import-${Date.now()}-${Math.random().toString(36).slice(2)}`
         await blobAction('put', key, blob)
@@ -153,12 +183,13 @@ function chooseFile() {
         location.value = 'phone'
         kind.value = folder.value = 'all'
         search.value = ''
-        toast('文件已导入手机目录')
+        toast(tr('Imported to phone'))
       })
       importing.value = false
     },
     fail: (result) => {
-      if (!result.errMsg?.includes('cancel')) toast('无法选择文件，请使用支持文件选择的浏览器')
+      if (!result.errMsg?.includes('cancel'))
+        toast(tr('Use a browser that supports file selection.'))
     },
   })
 }
@@ -175,23 +206,31 @@ onLoad((options) => {
 onUnload(clearPreview)
 </script>
 <template>
-  <AppShell title="文件管理" subtitle="让每一份记录，都各得其所。" previous>
+  <AppShell
+    :title="tr('File manager')"
+    :subtitle="tr('Browse files on your phone and glasses.')"
+    previous
+  >
     <template #action>
       <button class="text-button" @click="toggleManaging">
-        {{ managing ? '完成' : '管理' }}
+        {{ managing ? tr('Done') : tr('Manage') }}
       </button>
     </template>
     <view class="segmented">
       <button :class="{ active: location === 'glasses' }" @click="location = 'glasses'">
-        眼镜文件
+        {{ tr('Glasses') }}
       </button>
       <button :class="{ active: location === 'phone' }" @click="location = 'phone'">
-        手机文件
+        {{ tr('Phone files') }}
       </button>
     </view>
     <view class="search-field" style="margin-top: 16px">
       <AppIcon name="search" :size="18" color="#9aa5b8" />
-      <input v-model="search" placeholder="搜索文件名" aria-label="搜索文件" />
+      <input
+        v-model="search"
+        :placeholder="tr('Search by name')"
+        :aria-label="tr('Search files')"
+      />
     </view>
     <view class="chips file-categories">
       <button
@@ -205,17 +244,22 @@ onUnload(clearPreview)
       </button>
     </view>
     <view class="row between file-toolbar">
-      <picker
-        :range="folders"
-        :value="folderKeys.indexOf(folder)"
-        @change="folder = folderKeys[$event.detail.value]"
-      >
-        <view class="row" style="gap: 4px">
-          <text class="small">{{ folders[folderKeys.indexOf(folder)] }}</text>
-          <AppIcon name="chevron" :size="12" color="#8a94a7" />
-        </view>
-      </picker>
-      <text class="small muted">{{ list.length }} 项 · {{ formatSize(total) }}</text>
+      <button class="row" style="gap: 4px" @click="folderSheet = true">
+        <text class="small">{{ folders[folderKeys.indexOf(folder)] }}</text>
+        <AppIcon name="chevron" :size="12" color="#8a94a7" />
+      </button>
+      <Sheet :open="folderSheet" :title="tr('Folders')" @close="folderSheet = false">
+        <button
+          v-for="(key, index) in folderKeys"
+          :key="key"
+          class="list-row wide"
+          @click="folder = key; folderSheet = false"
+        >
+          <text class="grow">{{ folders[index] }}</text>
+          <AppIcon v-if="folder === key" name="check" color="#667eea" />
+        </button>
+      </Sheet>
+      <text class="small muted">{{ list.length }} {{ tr('items ·') }} {{ formatSize(total) }}</text>
     </view>
     <view v-if="list.length" class="card files-list">
       <button v-for="file in list" :key="file.id" class="list-row" @click="openFile(file)">
@@ -226,25 +270,27 @@ onUnload(clearPreview)
         <view class="grow">
           <text class="row-title truncate">{{ file.name }}</text>
           <text class="row-subtitle">{{ kindLabel(file.kind) }} · {{ formatSize(file.size) }}</text>
-          <text class="file-date">{{ file.date }}</text>
+          <text class="file-date">{{ tr(file.date) }}</text>
         </view>
         <AppIcon v-if="!managing" name="chevron" color="#a1abc0" :size="15" />
       </button>
     </view>
     <view v-else class="empty">
       <view class="empty-icon"><AppIcon name="folder" color="#8b9cbd" :size="30" /></view>
-      <text class="row-title">这里还没有文件</text>
-      <text class="row-subtitle">可以调整筛选条件，或导入一份手机文件。</text>
+      <text class="row-title">{{ tr('No files here') }}</text>
+      <text class="row-subtitle">
+        {{ tr('Try another filter or import a file from your phone.') }}
+      </text>
     </view>
     <view v-if="managing" class="button-row">
       <button
         class="secondary"
         @click="ids = ids.length === list.length ? [] : list.map((f) => f.id)"
       >
-        {{ ids.length === list.length && ids.length ? '取消全选' : '全选' }}
+        {{ ids.length === list.length && ids.length ? tr('Deselect all') : tr('Select all') }}
       </button>
       <button class="danger-button" :disabled="!ids.length" @click="remove(ids)">
-        删除 {{ ids.length ? `(${ids.length})` : '' }}
+        {{ tr('Delete') }} {{ ids.length ? `(${ids.length})` : '' }}
       </button>
     </view>
     <button
@@ -255,53 +301,57 @@ onUnload(clearPreview)
       @click="chooseFile"
     >
       <AppIcon name="plus" :size="18" color="#667eea" />
-      {{ importing ? '正在导入…' : '导入手机文件' }}
+      {{ importing ? tr('Importing…') : tr('Import phone files') }}
     </button>
     <text class="file-footer">
-      设备文件来自 LVGL 工作目录；手机文件保存在浏览器。单文件上限 32 MiB。
+      {{
+        tr(
+          'Device files are in the LVGL working directory. Phone files stay in this browser. Limit 32 MiB per file.',
+        )
+      }}
     </text>
-    <Sheet :open="!!selected" title="文件详情" @close="closeFile">
+    <Sheet :open="!!selected" :title="tr('File details')" @close="closeFile">
       <template v-if="selected">
         <image v-if="previewURL" :src="previewURL" class="preview-photo" mode="aspectFit" />
         <FileThumb v-else :file="selected" large />
         <text class="detail-name">{{ selected.name }}</text>
         <text class="row-subtitle">
-          {{ kindLabel(selected.kind) }} · {{ formatSize(selected.size) }} · {{ selected.date }}
+          {{ kindLabel(selected.kind) }} · {{ formatSize(selected.size) }} · {{ tr(selected.date) }}
         </text>
         <view v-if="preview" class="text-preview">{{ preview }}</view>
         <template v-if="rename">
-          <text class="field-label">新文件名</text>
+          <text class="field-label">{{ tr('New file name') }}</text>
           <view class="field">
             <input
               v-model="newName"
               @blur="newName = $event.detail.value"
               maxlength="120"
-              placeholder="新文件名"
-              aria-label="新文件名"
+              :placeholder="tr('New file name')"
+              :aria-label="tr('New file name')"
             />
           </view>
           <view class="button-row">
-            <button class="secondary" @click="rename = false">取消</button>
-            <button class="primary" @click="saveName">保存名称</button>
+            <button class="secondary" @click="rename = false">{{ tr('Cancel') }}</button>
+            <button class="primary" @click="saveName">{{ tr('Save name') }}</button>
           </view>
         </template>
         <template v-else>
           <button class="primary wide" style="margin-top: 22px" @click="transfer(selected)">
             <AppIcon name="transfer" color="#fff" :size="19" />
-            {{ selected.location === 'glasses' ? '传到手机' : '传到眼镜' }}
+            {{ selected.location === 'glasses' ? tr('Send to phone') : tr('Send to glasses') }}
           </button>
           <view class="detail-actions">
             <button @click="startRename">
               <AppIcon name="edit" :size="19" color="#8a94a7" />
-              重命名
+              {{ tr('Rename') }}
             </button>
             <button @click="act(() => exportSelected(selected))">
               <AppIcon name="download" :size="19" color="#8a94a7" />
-              导出文件
+              {{ tr('Export file') }}
             </button>
             <button @click="remove([selected.id])">
               <AppIcon name="trash" :size="19" color="#c57272" />
-              删除
+              {{ tr('Delete') }}
             </button>
           </view>
         </template>

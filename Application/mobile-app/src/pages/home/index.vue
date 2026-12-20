@@ -1,10 +1,12 @@
 <script setup>
+import { tr } from '../../services/i18n.js'
 import { computed } from 'vue'
 import AppShell from '../../components/AppShell.vue'
 import AppIcon from '../../components/AppIcon.vue'
 import FileThumb from '../../components/FileThumb.vue'
 import { state, go, tab, usePairedPage, formatSize } from '../../services/device.js'
 usePairedPage()
+const displayName = computed(() => state.settings.nickname || tr('Explorer'))
 const files = computed(() => state.files.filter((f) => f.location === 'glasses'))
 const transfers = computed(
   () => state.transfers.filter((t) => ['running', 'queued', 'paused'].includes(t.status)).length,
@@ -13,24 +15,24 @@ const used = computed(() => files.value.reduce((total, f) => total + f.size, 0))
 </script>
 <template>
   <AppShell
-    title="你的视界，即刻相连。"
-    :eyebrow="`你好，${state.settings.nickname}`"
+    :title="tr('Your glasses')"
+    :eyebrow="tr('Hi, {name}', { name: displayName })"
     active="home"
   >
     <template #action>
-      <button class="profile-mark" aria-label="个人设置" @click="tab('me')">
-        {{ state.settings.nickname.slice(0, 1) }}
+      <button class="profile-mark" :aria-label="tr('Profile settings')" @click="tab('me')">
+        {{ displayName.slice(0, 1) }}
       </button>
     </template>
-    <button class="device-hero" aria-label="查看眼镜设备" @click="go('device')">
+    <button class="device-hero" :aria-label="tr('View glasses')" @click="go('device')">
       <view class="hero-heading">
         <view>
-          <text class="hero-kicker">MY EVERYDAY COMPANION</text>
-          <text class="hero-name">{{ state.device?.name || 'V821 AI Glasses' }}</text>
+          <text class="hero-kicker">{{ tr('MY EVERYDAY COMPANION') }}</text>
+          <text class="hero-name">{{ tr(state.device?.name || 'V821 AI Glasses') }}</text>
         </view>
         <view class="connection">
           <view :class="['connection-dot', { offline: !state.connected }]" />
-          {{ state.connected ? '已连接' : '未连接' }}
+          {{ state.connected ? tr('Connected') : tr('Not connected') }}
         </view>
       </view>
       <text class="hero-watermark">V821</text>
@@ -44,7 +46,9 @@ const used = computed(() => files.value.reduce((total, f) => total + f.size, 0))
           </text>
           <view class="hero-divider" />
           <AppIcon name="wifi" color="#bac9ed" :size="16" />
-          <text class="hero-network">{{ state.device?.ssid || '等待连接' }}</text>
+          <text class="hero-network">
+            {{ tr(state.device?.ssid) || tr('Waiting for connection') }}
+          </text>
         </view>
         <view class="hero-arrow"><AppIcon name="arrow" color="#e5ebff" :size="17" /></view>
       </view>
@@ -53,28 +57,28 @@ const used = computed(() => files.value.reduce((total, f) => total + f.size, 0))
       <view>
         <text class="overview-value mono">
           {{ files.length.toString().padStart(2, '0') }}
-          <text>份</text>
+          <text>{{ tr('files') }}</text>
         </text>
-        <text class="overview-label">眼镜里的记录</text>
+        <text class="overview-label">{{ tr('Device files') }}</text>
       </view>
       <view>
         <text class="overview-value mono">{{ formatSize(used) }}</text>
-        <text class="overview-label">设备文件占用</text>
+        <text class="overview-label">{{ tr('Device storage') }}</text>
       </view>
       <button @click="go('transfers')">
         <text class="overview-value mono">
           {{ transfers.toString().padStart(2, '0') }}
-          <text>项</text>
+          <text>{{ tr('tasks') }}</text>
         </text>
-        <text class="overview-label">待完成传输</text>
+        <text class="overview-label">{{ tr('Pending') }}</text>
       </button>
     </view>
     <view class="quick-actions">
       <button @click="go('files')">
         <view class="quick-symbol"><AppIcon name="folder" color="#667eea" :size="23" /></view>
         <view class="grow">
-          <text class="row-title">文件管理</text>
-          <text class="row-subtitle">整理每一份记录</text>
+          <text class="row-title">{{ tr('File manager') }}</text>
+          <text class="row-subtitle">{{ tr('Browse records') }}</text>
         </view>
         <AppIcon name="chevron" :size="14" color="#a1abc0" />
       </button>
@@ -83,19 +87,19 @@ const used = computed(() => files.value.reduce((total, f) => total + f.size, 0))
           <AppIcon name="transfer" color="#a77956" :size="23" />
         </view>
         <view class="grow">
-          <text class="row-title">文件传输</text>
-          <text class="row-subtitle">手机与眼镜之间</text>
+          <text class="row-title">{{ tr('Transfers') }}</text>
+          <text class="row-subtitle">{{ tr('Send or receive') }}</text>
         </view>
         <AppIcon name="chevron" :size="14" color="#a1abc0" />
       </button>
     </view>
     <view class="section-heading">
       <view>
-        <text class="section-title">最近记录</text>
-        <text class="section-caption">生活里的小片段，值得留住。</text>
+        <text class="section-title">{{ tr('Recent files') }}</text>
+        <text class="section-caption">{{ tr('Your latest notes and media.') }}</text>
       </view>
       <button class="text-button" @click="go('files')">
-        全部
+        {{ tr('All') }}
         <AppIcon name="arrow" :size="15" color="#667eea" />
       </button>
     </view>
@@ -109,19 +113,19 @@ const used = computed(() => files.value.reduce((total, f) => total + f.size, 0))
         <FileThumb :file="file" />
         <view class="grow">
           <text class="row-title truncate">{{ file.name }}</text>
-          <text class="row-subtitle">{{ file.date }} · {{ formatSize(file.size) }}</text>
+          <text class="row-subtitle">{{ tr(file.date) }} · {{ formatSize(file.size) }}</text>
         </view>
         <AppIcon name="chevron" :size="15" color="#a1abc0" />
       </button>
       <view v-if="!files.length" class="empty">
-        <text class="muted small">暂无记录，可导入文件或同步笔记。</text>
+        <text class="muted small">{{ tr('Import a file or sync a note to get started.') }}</text>
       </view>
     </view>
     <button class="discovery-card" @click="go('compose', 'kind=note')">
       <view>
-        <text class="discovery-label">一起试试 / 01</text>
-        <text class="discovery-title">把文字同步到眼前</text>
-        <text class="discovery-description">写一条笔记，在 LVGL 中查看。</text>
+        <text class="discovery-label">{{ tr('TRY IT / 01') }}</text>
+        <text class="discovery-title">{{ tr('Send a note') }}</text>
+        <text class="discovery-description">{{ tr('Write a note and read it in LVGL.') }}</text>
       </view>
       <view class="camera-orbit"><AppIcon name="note" :size="32" color="#7885c5" /></view>
       <AppIcon name="arrow" :size="19" color="#667eea" />

@@ -15,6 +15,10 @@ AIGLASS_RELEASE_VERSION ?= $(strip $(shell sed -n '1p' $(AIGLASS_SDK_DIR)/VERSIO
 
 -include $(AIGLASS_SDK_DIR)/local.mk
 
+AIGLASS_LANG ?= en
+export AIGLASS_LANG
+aiglass_text = $(if $(filter zh,$(AIGLASS_LANG)),$(2),$(1))
+
 export AIGLASS_BSP_ROOT
 export AIGLASS_CHIP
 export AIGLASS_BOARD
@@ -42,33 +46,34 @@ AIGLASS_COMPONENTS := lib media normal photo audio download ota video livestream
 	release-clean clean distclean bsp-prepare bsp-deps bsp-package $(AIGLASS_COMPONENTS)
 
 help:
-	@echo "AIGlass 应用开发环境（v821）"
+	@echo "English (default) | 中文  AIGLASS_LANG=zh"
+	@echo "AIGlass $(call aiglass_text,application development (V821),应用开发环境（v821）)"
 	@echo
-	@echo "首次准备 AIGlass BSP 依赖："
-	@echo "  make bsp-prepare       切换到 $(AIGLASS_CHIP)-$(AIGLASS_BOARD) 并只构建所需 BSP 依赖"
+	@echo "$(call aiglass_text,First build,首次准备 AIGlass BSP 依赖：)"
+	@echo "  make bsp-prepare      $(call aiglass_text,Select $(AIGLASS_CHIP)-$(AIGLASS_BOARD) and build the BSP dependencies, 切换到 $(AIGLASS_CHIP)-$(AIGLASS_BOARD) 并只构建所需 BSP 依赖)"
 	@echo
-	@echo "日常应用编译："
-	@echo "  make doctor           检查基础工具链和 sysroot"
-	@echo "  make all              编译 libaglink 和全部 7 个应用"
-	@echo "  make video            只编译 libaglink + ai_glass_video"
-	@echo "  make -C ../mpp-media  查看常电 UI 的本地 MPP 库构建方式"
-	@echo "  make media            生成受控模式可选 libaiglass_media.a 开发接口"
-	@echo "  make normal           只编译 libaglink + ai_glass_normal"
-	@echo "  make package          编译全部并生成二进制 rootfs overlay"
+	@echo "$(call aiglass_text,Application builds,日常应用编译：)"
+	@echo "  make doctor           $(call aiglass_text,Check the toolchain and sysroot,检查基础工具链和 sysroot)"
+	@echo "  make all              $(call aiglass_text,Build libaglink and all seven applications,编译 libaglink 和全部 7 个应用)"
+	@echo "  make video            $(call aiglass_text,Build libaglink and ai_glass_video,只编译 libaglink + ai_glass_video)"
+	@echo "  make -C ../mpp-media  $(call aiglass_text,Show local MPP library build instructions for the always-on UI,查看常电 UI 的本地 MPP 库构建方式)"
+	@echo "  make media            $(call aiglass_text,Build the optional controlled media library libaiglass_media.a,生成受控模式可选 libaiglass_media.a 开发接口)"
+	@echo "  make normal           $(call aiglass_text,Build libaglink and ai_glass_normal,只编译 libaglink + ai_glass_normal)"
+	@echo "  make package          $(call aiglass_text,Build all and create the binary rootfs overlay,编译全部并生成二进制 rootfs overlay)"
 	@echo "  make install DESTDIR=/path/to/rootfs"
-	@echo "  make release          生成可单独发布的源码补丁包（不包含 BSP 链接）"
+	@echo "  make release          $(call aiglass_text,Create a standalone source archive without BSP symlinks,生成可单独发布的源码补丁包（不包含 BSP 链接）)"
 	@echo
-	@echo "其他："
-	@echo "  make list             列出组件"
-	@echo "  make paths            显示当前使用的源码、sysroot 和输出路径"
-	@echo "  make bsp-deps         当前已是 $(AIGLASS_BOARD) 配置时构建 BSP 依赖"
-	@echo "  make bsp-package      bsp-deps 的兼容别名，不编译 BSP 内 demo_ai_glass"
-	@echo "  make release-clean    清理源码发布归档"
-	@echo "  make clean            清理私有编译目录，保留 output"
-	@echo "  make distclean        清理私有编译目录和 output"
+	@echo "$(call aiglass_text,Other commands,其他：)"
+	@echo "  make list             $(call aiglass_text,List components,列出组件)"
+	@echo "  make paths            $(call aiglass_text,Show input and output paths,显示当前使用的源码、sysroot 和输出路径)"
+	@echo "  make bsp-deps         $(call aiglass_text,Build BSP dependencies for the selected $(AIGLASS_BOARD) board,当前已是 $(AIGLASS_BOARD) 配置时构建 BSP 依赖)"
+	@echo "  make bsp-package      $(call aiglass_text,Alias for bsp-deps. Skips BSP demo_ai_glass,bsp-deps 的兼容别名，不编译 BSP 内 demo_ai_glass)"
+	@echo "  make release-clean    $(call aiglass_text,Remove source releases,清理源码发布归档)"
+	@echo "  make clean            $(call aiglass_text,Remove the private build tree and retain output,清理私有编译目录，保留 output)"
+	@echo "  make distclean        $(call aiglass_text,Remove the private build and output trees,清理私有编译目录和 output)"
 	@echo
-	@echo "可覆盖变量：AIGLASS_BSP_ROOT、AIGLASS_BOARD、AIGLASS_JOBS、"
-	@echo "            AIGLASS_BUILD_DIR、AIGLASS_OUTPUT_DIR、AIGLASS_DIST_DIR"
+	@echo "$(call aiglass_text,Overrides  AIGLASS_BSP_ROOT  AIGLASS_BOARD  AIGLASS_JOBS,可覆盖变量：AIGLASS_BSP_ROOT、AIGLASS_BOARD、AIGLASS_JOBS、)"
+	@echo "           $(call aiglass_text,AIGLASS_BUILD_DIR  AIGLASS_OUTPUT_DIR  AIGLASS_DIST_DIR, AIGLASS_BUILD_DIR、AIGLASS_OUTPUT_DIR、AIGLASS_DIST_DIR)"
 
 list:
 	@$(AIGLASS_BUILD_TOOL) list
@@ -99,7 +104,7 @@ release source-package:
 
 install:
 	@if [[ -z "$(DESTDIR)" ]]; then \
-		echo "错误：请指定 DESTDIR，例如 make install DESTDIR=/tmp/aiglass-rootfs" >&2; \
+		echo "$(call aiglass_text,Specify DESTDIR as in make install DESTDIR=/tmp/aiglass-rootfs,错误：请指定 DESTDIR，例如 make install DESTDIR=/tmp/aiglass-rootfs)" >&2; \
 		exit 2; \
 	fi
 	@$(AIGLASS_BUILD_TOOL) install "$(DESTDIR)"

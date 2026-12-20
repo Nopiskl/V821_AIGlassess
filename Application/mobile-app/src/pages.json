@@ -3,61 +3,61 @@
     {
       "path": "pages/home/index",
       "style": {
-        "navigationBarTitleText": "主页面"
+        "navigationBarTitleText": "Home"
       }
     },
     {
       "path": "pages/features/index",
       "style": {
-        "navigationBarTitleText": "功能"
+        "navigationBarTitleText": "Features"
       }
     },
     {
       "path": "pages/store/index",
       "style": {
-        "navigationBarTitleText": "商店"
+        "navigationBarTitleText": "Store"
       }
     },
     {
       "path": "pages/me/index",
       "style": {
-        "navigationBarTitleText": "我的"
+        "navigationBarTitleText": "Me"
       }
     },
     {
       "path": "pages/setup/index",
       "style": {
-        "navigationBarTitleText": "连接眼镜"
+        "navigationBarTitleText": "Pair your glasses"
       }
     },
     {
       "path": "pages/files/index",
       "style": {
-        "navigationBarTitleText": "文件管理"
+        "navigationBarTitleText": "File manager"
       }
     },
     {
       "path": "pages/transfers/index",
       "style": {
-        "navigationBarTitleText": "文件传输"
+        "navigationBarTitleText": "Transfers"
       }
     },
     {
       "path": "pages/control/index",
       "style": {
-        "navigationBarTitleText": "眼镜遥控"
+        "navigationBarTitleText": "Remote control"
       }
     },
     {
       "path": "pages/compose/index",
       "style": {
-        "navigationBarTitleText": "内容同步"
+        "navigationBarTitleText": "Share content"
       }
     },
     {
       "path": "pages/device/index",
       "style": {
-        "navigationBarTitleText": "设备信息"
+        "navigationBarTitleText": "My glasses"
       }
     }
   ],

@@ -1,23 +1,34 @@
 <script setup>
+import { tr } from '../../services/i18n.js'
 import AppShell from '../../components/AppShell.vue'
 import AppIcon from '../../components/AppIcon.vue'
 import { state, go, usePairedPage } from '../../services/device.js'
 usePairedPage()
 const groups = [
   {
-    label: '记录当下',
+    get label() {
+      return tr('Capture')
+    },
     number: '01',
     items: [
       {
-        name: '相机遥控',
-        description: '拍照与录像，掌握在手中',
+        get name() {
+          return tr('Camera remote')
+        },
+        get description() {
+          return tr('Take photos and record video')
+        },
         icon: 'camera',
         page: 'control',
         query: 'mode=photo',
       },
       {
-        name: '录音机',
-        description: '开始、停止与录音记录',
+        get name() {
+          return tr('Recorder')
+        },
+        get description() {
+          return tr('Record and review audio')
+        },
         icon: 'mic',
         page: 'control',
         query: 'mode=audio',
@@ -25,40 +36,62 @@ const groups = [
     ],
   },
   {
-    label: '连接视线',
+    get label() {
+      return tr('Share')
+    },
     number: '02',
     items: [
       {
-        name: '笔记同步',
-        description: '把文字放进眼镜的笔记本',
+        get name() {
+          return tr('Sync notes')
+        },
+        get description() {
+          return tr('Write a note on your phone')
+        },
         icon: 'note',
         page: 'compose',
         query: 'kind=note',
       },
       {
-        name: '消息投送',
-        description: '向眼镜发送一条简短提醒',
+        get name() {
+          return tr('Send message')
+        },
+        get description() {
+          return tr('Show a short reminder')
+        },
         icon: 'message',
         page: 'compose',
         query: 'kind=notify',
       },
       {
-        name: 'AI 对话草稿',
-        description: '从手机编辑对话输入',
+        get name() {
+          return tr('AI chat draft')
+        },
+        get description() {
+          return tr('Prepare a question on your phone')
+        },
         icon: 'spark',
         page: 'compose',
         query: 'kind=chat',
       },
       {
-        name: '翻译草稿',
-        description: '编辑要发送到翻译页的文字',
+        get name() {
+          return tr('Translation draft')
+        },
+        get description() {
+          return tr('Send text to Translate')
+        },
         icon: 'translate',
         page: 'compose',
         query: 'kind=translate',
       },
       {
-        name: '导航卡片',
-        description: '预览路线文字的投送流程',
+        get name() {
+          return tr('Directions')
+        },
+        get description() {
+          return tr('Preview a set of directions')
+        },
         icon: 'compass',
         page: 'compose',
         query: 'kind=navigate',
@@ -68,17 +101,21 @@ const groups = [
 ]
 </script>
 <template>
-  <AppShell title="功能" subtitle="让每一项能力，触手可及。" active="features">
+  <AppShell
+    :title="tr('Features')"
+    :subtitle="tr('Manage files and send content to your glasses.')"
+    active="features"
+  >
     <template #action>
-      <button class="icon-button" aria-label="设备管理" @click="go('device')">
+      <button class="icon-button" :aria-label="tr('Manage device')" @click="go('device')">
         <AppIcon name="settings" />
       </button>
     </template>
     <view class="feature-connection">
       <AppIcon name="glasses" color="#667eea" :size="25" />
-      <text class="grow truncate">{{ state.device?.name }}</text>
+      <text class="grow truncate">{{ tr(state.device?.name) }}</text>
       <text class="pill" :class="{ green: state.connected }">
-        {{ state.connected ? '已连接' : '离线' }}
+        {{ state.connected ? tr('Connected') : tr('Offline') }}
       </text>
     </view>
     <view class="feature-primary">
@@ -87,10 +124,10 @@ const groups = [
           <AppIcon name="folder" color="#667eea" :size="32" />
           <view class="art-line" />
         </view>
-        <text class="feature-title">文件管理</text>
-        <text class="feature-desc">照片、录音与笔记</text>
+        <text class="feature-title">{{ tr('File manager') }}</text>
+        <text class="feature-desc">{{ tr('Photos, audio and notes') }}</text>
         <view class="feature-bottom">
-          <text>管理文件</text>
+          <text>{{ tr('Manage files') }}</text>
           <AppIcon name="arrow" color="#667eea" :size="17" />
         </view>
       </button>
@@ -99,10 +136,10 @@ const groups = [
           <AppIcon name="transfer" color="#987758" :size="32" />
           <view class="art-line" />
         </view>
-        <text class="feature-title">文件传输</text>
-        <text class="feature-desc">双向传送，随时查看</text>
+        <text class="feature-title">{{ tr('Transfers') }}</text>
+        <text class="feature-desc">{{ tr('Send or receive files') }}</text>
         <view class="feature-bottom">
-          <text>查看任务</text>
+          <text>{{ tr('View tasks') }}</text>
           <AppIcon name="arrow" color="#987758" :size="17" />
         </view>
       </button>
@@ -123,14 +160,20 @@ const groups = [
           <view class="grow">
             <text class="row-title">{{ item.name }}</text>
             <text class="row-subtitle">
-              {{ item.page === 'control' ? '依赖设备端，主机模式不可用' : item.description }}
+              {{ item.page === 'control' ? tr('Requires device hardware') : item.description }}
             </text>
           </view>
           <AppIcon name="chevron" :size="16" color="#a1abc0" />
         </button>
       </view>
     </template>
-    <text class="feature-footer">文件和文字功能连接 LVGL；相机与录音依赖设备，当前不可用。</text>
+    <text class="feature-footer">
+      {{
+        tr(
+          'Files and messages connect to LVGL. Camera and recording controls require device hardware.',
+        )
+      }}
+    </text>
   </AppShell>
 </template>
 <style scoped>

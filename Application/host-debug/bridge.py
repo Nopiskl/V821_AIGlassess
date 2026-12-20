@@ -22,7 +22,7 @@ UI_LOCK = threading.Lock()
 def unix_request(path, body):
     payload = json.dumps(body, ensure_ascii=False, separators=(',', ':')).encode() + b'\n'
     if len(payload) >= 16384:
-        raise ValueError('请求超过协议上限')
+        raise ValueError('Request exceeds the protocol limit')
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
         connection.settimeout(3)
         connection.connect(str(path))
@@ -31,10 +31,10 @@ def unix_request(path, body):
         while b'\n' not in received:
             block = connection.recv(16384)
             if not block:
-                raise ConnectionError('LVGL 连接已关闭')
+                raise ConnectionError('LVGL connection closed')
             received.extend(block)
             if len(received) > 131072:
-                raise ValueError('响应超过上限')
+                raise ValueError('Response too large')
     return json.loads(received.split(b'\n', 1)[0])
 
 
@@ -43,7 +43,7 @@ def frame_png(path):
     header, dimensions, maximum, rgb = data.split(b'\n', 3)
     width, height = map(int, dimensions.split())
     if header != b'P6' or maximum != b'255' or not (320 <= width <= 1024 and 320 <= height <= 1024) or len(rgb) != width * height * 3:
-        raise ValueError('LVGL 帧数据无效')
+        raise ValueError('Invalid LVGL frame')
     def chunk(kind, value):
         return struct.pack('!I', len(value)) + kind + value + struct.pack('!I', zlib.crc32(kind + value) & 0xffffffff)
     rows = b''.join(b'\0' + rgb[y * width * 3:(y + 1) * width * 3] for y in range(height))
@@ -73,7 +73,7 @@ class Bridge(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if not self.local_request():
-            return self.respond(403, {'ok': False, 'error': '仅允许本地端口转发访问'})
+            return self.respond(403, {'ok': False, 'error': 'Local port forwarding only'})
         path = urlsplit(self.path).path
         try:
             if path == '/api/host/health':
@@ -86,27 +86,27 @@ class Bridge(BaseHTTPRequestHandler):
             root, relative = (WEB, path[len('/debug/'):]) if path.startswith('/debug/') else (PHONE, path.lstrip('/'))
             target = (root / (unquote(relative) or 'index.html')).resolve()
             if not target.is_relative_to(root.resolve()) or not target.is_file():
-                return self.respond(404, {'ok': False, 'error': '页面不存在；请先构建 H5'})
+                return self.respond(404, {'ok': False, 'error': 'Page not found. Build the H5 app first.'})
             return self.respond(200, target.read_bytes(), mimetypes.guess_type(target.name)[0] or 'application/octet-stream')
         except (OSError, ValueError, ConnectionError) as error:
-            return self.respond(503, {'ok': False, 'error': '主机 LVGL 服务不可用', 'detail': str(error)})
+            return self.respond(503, {'ok': False, 'error': 'LVGL host unavailable', 'detail': str(error)})
 
     def do_POST(self):
         if not self.local_request() or self.headers.get('X-Aiglass-Host') != '1' or not self.headers.get('Content-Type', '').startswith('application/json'):
-            return self.respond(403, {'ok': False, 'error': '无效的主机调试请求'})
+            return self.respond(403, {'ok': False, 'error': 'Invalid host request'})
         try:
             length = int(self.headers.get('Content-Length', '0'))
             if not 0 < length < 16384:
-                return self.respond(413, {'ok': False, 'error': '请求长度无效'})
+                return self.respond(413, {'ok': False, 'error': 'Invalid request length'})
             self.connection.settimeout(5)
             payload = self.rfile.read(length)
             if len(payload) != length:
-                raise ValueError('请求不完整')
+                raise ValueError('Incomplete request')
             body = json.loads(payload)
             path = urlsplit(self.path).path
             allowed = RPC_OPS if path == '/api/host/rpc' else UI_OPS if path == '/api/host/ui' else set()
             if not isinstance(body, dict) or body.get('op') not in allowed:
-                return self.respond(400, {'ok': False, 'error': '不支持的操作'})
+                return self.respond(400, {'ok': False, 'error': 'Unsupported operation'})
             if path.endswith('/ui'):
                 with UI_LOCK:
                     result = unix_request(self.server.runtime / 'ui.sock', body)
@@ -114,9 +114,9 @@ class Bridge(BaseHTTPRequestHandler):
                 result = unix_request(self.server.runtime / 'data/bridge.sock', body)
             return self.respond(200, result)
         except (ValueError, TypeError, json.JSONDecodeError):
-            return self.respond(400, {'ok': False, 'error': '无效的 JSON 请求'})
+            return self.respond(400, {'ok': False, 'error': 'Invalid JSON request'})
         except OSError as error:
-            return self.respond(503, {'ok': False, 'error': '主机 LVGL 服务不可用', 'detail': str(error)})
+            return self.respond(503, {'ok': False, 'error': 'LVGL host unavailable', 'detail': str(error)})
 
     def log_message(self, fmt, *args):
         # Request bodies and file data are deliberately not logged.
@@ -131,7 +131,7 @@ def main():
     args = parser.parse_args()
     runtime = args.runtime.resolve()
     if not runtime.is_relative_to(WORKSPACE):
-        parser.error('运行目录必须位于当前工作区')
+        parser.error('Runtime directory must be in the workspace')
     server = ThreadingHTTPServer(('127.0.0.1', args.port), Bridge)
     server.runtime = runtime
     server.daemon_threads = True

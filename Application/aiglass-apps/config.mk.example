@@ -1,8 +1,13 @@
+# Copy to local.mk for local settings. Git ignores local.mk.
 # 复制为 local.mk 后按需修改。local.mk 已被 .gitignore 忽略。
 
+# English (en) by default. Use zh for Chinese build messages.
+# 设为 zh 可切换为中文构建提示。
+# AIGLASS_LANG := en
 # AIGLASS_BSP_ROOT := /absolute/path/to/tina-v821-release
 # AIGLASS_CHIP := v821
 # AIGLASS_BOARD := aiglass
+# For the fastboot configuration in this repository
 # 本仓库的 fastboot 方案使用：
 # AIGLASS_BOARD := aiglass_fastboot
 # AIGLASS_JOBS := 8

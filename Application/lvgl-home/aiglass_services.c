@@ -269,6 +269,41 @@ void ag_services_status(ag_services_t *s, ag_status_t *status)
     pthread_mutex_unlock(&s->mutex);
 }
 
+bool ag_services_chinese(ag_services_t *s)
+{
+    if (!s) return false;
+    int fd = openat(s->root_fd, ".ui-language", O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    if (fd < 0) return false;
+    struct stat st;
+    if (fstat(fd, &st) < 0 || !S_ISREG(st.st_mode) || st.st_size != 2) {
+        close(fd);
+        return false;
+    }
+    char value[2];
+    ssize_t n = read(fd, value, sizeof(value));
+    close(fd);
+    return n == 2 && !memcmp(value, "zh", 2);
+}
+
+int ag_services_save_language(ag_services_t *s, bool chinese)
+{
+    if (!s) return -ENODEV;
+    /* Keep preferences outside the three folders accessible to phone clients. */
+    char temporary[96];
+    snprintf(temporary, sizeof(temporary), ".ui-language-%ld-%llu.tmp", (long)getpid(),
+             (unsigned long long)ag_milliseconds());
+    int fd = openat(s->root_fd, temporary, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+    if (fd < 0) return -errno;
+    int rc = ag_write_all(fd, chinese ? "zh" : "en", 2);
+    if (!rc && fsync(fd) < 0) rc = -errno;
+    close(fd);
+    if (!rc && renameat(s->root_fd, temporary, s->root_fd, ".ui-language") < 0)
+        rc = -errno;
+    if (rc) unlinkat(s->root_fd, temporary, 0);
+    else if (fsync(s->root_fd) < 0) rc = -errno;
+    return rc;
+}
+
 static int read_integer(const char *path)
 {
     char buf[32], *end;

@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from '../../services/i18n.js'
 import { computed } from 'vue'
 import AppShell from '../../components/AppShell.vue'
 import AppIcon from '../../components/AppIcon.vue'
@@ -9,11 +10,15 @@ const used = computed(() =>
 )
 async function connect() {
   if (state.connected)
-    confirm('断开设备连接', '将暂停未完成的传输，保留配对关系与文件。', () => device.connect(false))
+    confirm(
+      tr('Disconnect device'),
+      tr('This pauses unfinished transfers. Your pairing and files will be kept.'),
+      () => device.connect(false),
+    )
   else {
     try {
       await device.connect(true)
-      toast('设备已重新连接')
+      toast(tr('Device reconnected'))
     } catch (error) {
       toast(error.message)
     }
@@ -21,54 +26,64 @@ async function connect() {
 }
 </script>
 <template>
-  <AppShell title="我的眼镜" subtitle="设备状态与连接管理。" previous>
+  <AppShell
+    :title="tr('My glasses')"
+    :subtitle="tr('Check your device and manage the connection.')"
+    previous
+  >
     <view class="card device-card">
       <view class="row">
         <text class="pill" :class="{ green: state.connected }">
-          {{ state.connected ? '已连接' : '未连接' }}
+          {{ state.connected ? tr('Connected') : tr('Not connected') }}
         </text>
       </view>
       <image src="/static/glasses-product.png" mode="aspectFit" />
-      <text class="device-name">{{ state.device?.name }}</text>
-      <text class="device-model">设备标识 {{ state.device?.id }}</text>
+      <text class="device-name">{{ tr(state.device?.name) }}</text>
+      <text class="device-model">{{ tr('Device ID') }} {{ state.device?.id }}</text>
     </view>
     <view class="card device-details">
       <view class="list-row">
         <AppIcon name="battery" color="#8c9abc" />
-        <text class="grow small">剩余电量</text>
-        <text>{{ state.device?.battery >= 0 ? state.device.battery + '%' : '不适用' }}</text>
+        <text class="grow small">{{ tr('Battery') }}</text>
+        <text>{{ state.device?.battery >= 0 ? state.device.battery + '%' : tr('N/A') }}</text>
       </view>
       <view class="list-row">
         <AppIcon name="wifi" color="#8c9abc" />
-        <text class="grow small">连接状态</text>
-        <text class="small">{{ state.connected ? '已配对连接' : '配对已保存' }}</text>
+        <text class="grow small">{{ tr('Connection') }}</text>
+        <text class="small">
+          {{ state.connected ? tr('Paired and connected') : tr('Pairing saved') }}
+        </text>
       </view>
       <view class="list-row">
         <AppIcon name="folder" color="#8c9abc" />
-        <text class="grow small">文件占用</text>
+        <text class="grow small">{{ tr('Storage used') }}</text>
         <text class="small">{{ formatSize(used) }}</text>
       </view>
       <view class="list-row">
         <AppIcon name="info" color="#8c9abc" />
-        <text class="grow small">软件信息</text>
-        <text class="small muted">{{ state.device?.firmware }}</text>
+        <text class="grow small">{{ tr('Software') }}</text>
+        <text class="small muted">
+          {{ tr('LVGL · Protocol v{version}', { version: state.device?.protocolVersion || 2 }) }}
+        </text>
       </view>
     </view>
     <button class="primary wide" style="margin-top: 20px" @click="connect">
-      {{ state.connected ? '断开连接' : '重新连接' }}
+      {{ state.connected ? tr('Disconnect') : tr('Reconnect') }}
     </button>
     <button
       class="text-button wide"
       style="margin-top: 22px; color: #bc7070"
       @click="
         confirm(
-          '解除绑定',
-          '将解除眼镜端配对并取消未完成的任务，文件保留。重新连接需要输入新的配对码。',
+          tr('Unpair'),
+          tr(
+            'This removes the pairing and cancels unfinished transfers. Files are kept. You will need a new pairing code to reconnect.',
+          ),
           () => device.unpair(),
         )
       "
     >
-      解除设备绑定
+      {{ tr('Unpair device') }}
     </button>
   </AppShell>
 </template>

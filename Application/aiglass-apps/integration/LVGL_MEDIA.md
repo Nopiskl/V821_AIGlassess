@@ -1,10 +1,11 @@
-# LVGL 媒体接入
+# Media integration for LVGL
 
-常电 LVGL 使用独立的 [V821 本地 MPP 接口](../../mpp-media/README.md)，由 V821 本地采集
-音视频并管理媒体任务。配置与宿主接入见 [LVGL 模块](../../lvgl-home/README.md)。
+**English** · [中文](LVGL_MEDIA_CN.md)
 
-`aiglass-apps` 用于 JL 主控、V821 不显示的受控模式：
+Always-on LVGL uses the [local V821 MPP API](../../mpp-media/README.md) to capture audio and video and manage media jobs. See the [LVGL module](../../lvgl-home/README.md) for configuration and host integration.
 
-- [两种运行模式与启动入口](../../../docs/architecture/runtime-modes.md)
-- [AGLink 协议与操作时序](AGLINK_PROTOCOL.md)
-- [可选受控媒体 C 接口](CONTROLLED_MEDIA.md)
+`aiglass-apps` serves the role in which JL controls the V821 with its display off.
+
+- [Runtime modes and startup](../../../docs/architecture/runtime-modes.md)
+- [AGLink protocol and sequencing](AGLINK_PROTOCOL.md)
+- [Optional controlled media C API](CONTROLLED_MEDIA.md)

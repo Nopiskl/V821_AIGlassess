@@ -35,7 +35,7 @@ typedef enum {
     ACT_SEND, ACT_VOICE, ACT_LIVE, ACT_LANGUAGE, ACT_CANCEL, ACT_OPERATION,
     ACT_FOLDER, ACT_FILE, ACT_FILE_READ, ACT_FILE_PLAY, ACT_FILE_DELETE,
     ACT_NOTE_SAVE, ACT_BROWSER, ACT_DOWNLOAD, ACT_GAME_MODE, ACT_GAME_KEY,
-    ACT_GAME_PAUSE, ACT_FOCUS_TIMER, ACT_FOCUS_TAP, ACT_FOCUS_SAVE, ACT_UNPAIR
+    ACT_GAME_PAUSE, ACT_FOCUS_TIMER, ACT_FOCUS_TAP, ACT_FOCUS_SAVE, ACT_UNPAIR, ACT_UI_LANGUAGE
 } action_t;
 typedef struct { ui_state_t *ui; action_t action; int value; char argument[160]; } binding_t;
 
@@ -51,16 +51,17 @@ struct ui_state {
     int input_fd, service_error;
     lv_coord_t width, height;
     aiglass_page_t page, history[16];
-    unsigned history_count, language, game_mode, edit_field;
+    unsigned history_count, target_language, game_mode, edit_field;
     uint32_t pending_id, record_started, last_second, live_next;
     ag_operation_t pending_operation;
+    ag_phone_event_t phone_event;
     char draft[AG_INPUT_MAX], note[AG_INPUT_MAX], note_name[128];
     char url[AG_INPUT_MAX], download_name[128];
     char chat[AG_TEXT_MAX], translation[AG_TEXT_MAX], browser[AG_TEXT_MAX];
     char file_list[AG_TEXT_MAX], file_preview[AG_TEXT_MAX];
     char folder[16], selected_file[160], phone_message[AG_INPUT_MAX];
     bool delete_confirm, focus_running, focus_loaded;
-    bool hardware_available, phone_paired, unpair_confirm;
+    bool chinese, hardware_available, phone_paired, unpair_confirm;
     uint64_t message_sequence;
     uint32_t focus_started, focus_seconds, merit;
     uint32_t settings_due;
@@ -68,14 +69,25 @@ struct ui_state {
     unsigned settings_dirty;
 };
 
-static const char *const titles[] = {
-    "菜单", "AI 助手", "实时翻译", "手机互联", "录音机", "相机",
-    "文件管理", "记事本", "文本浏览", "设置", "应用", "小游戏",
-    "专注面板", "导航", "骑行", "设备配对"
+/* Keep interface language independent of the translation target. */
+/* The compiler must see both literal formats when checking snprintf. */
+#define tr(view, en_text, zh_text) ((view)->chinese ? (zh_text) : (en_text))
+
+typedef struct { const char *en, *zh; } ui_string_t;
+static const ui_string_t titles[] = {
+    {"Menu", "菜单"}, {"AI Chat", "AI 助手"}, {"Translate", "实时翻译"}, {"Phone", "手机互联"},
+    {"Recorder", "录音机"}, {"Camera", "相机"}, {"Files", "文件管理"}, {"Notes", "记事本"},
+    {"Web Reader", "文本浏览"}, {"Settings", "设置"}, {"Apps", "应用"}, {"Games", "小游戏"},
+    {"Focus", "专注面板"}, {"Navigation", "导航"}, {"Cycling", "骑行"}, {"Pair device", "设备配对"}
 };
-static const char *const languages[] = {"英语", "中文", "日语"};
+static const ui_string_t languages[] = {{"English", "英语"}, {"Chinese", "中文"}, {"Japanese", "日语"}};
 static const char *const language_codes[] = {"en", "zh", "ja"};
-static const char *const game_names[] = {"飞机大战", "赛车", "恐龙跑酷", "靶场"};
+static const ui_string_t game_names[] = {{"Planes", "飞机大战"}, {"Racing", "赛车"}, {"Dino Run", "恐龙跑酷"}, {"Targets", "靶场"}};
+
+static const char *localized(const ui_state_t *s, ui_string_t text)
+{
+    return tr(s, text.en, text.zh);
+}
 
 static void render_page(ui_state_t *s);
 static void open_editor(ui_state_t *s, unsigned field);
@@ -171,16 +183,40 @@ static void message(ui_state_t *s, const char *text)
     lv_label_set_text(s->footer, text ? text : "");
 }
 
+static const char *error_text(const ui_state_t *s, int code, const char *detail)
+{
+    if (!s->chinese || (detail && !strncmp(detail, "HTTP ", 5)))
+        return detail && *detail ? detail : strerror(code);
+    switch (code) {
+    case ENOTCONN: return "请先配置对话或语音服务";
+    case ENOTSUP: return "当前功能不可用";
+    case EAGAIN: case EBUSY: return "设备忙，请稍后重试";
+    case EEXIST: return "同名文件已存在";
+    case ENOENT: return "找不到文件或设备";
+    case EINVAL: return "参数无效";
+    case EACCES: case EPERM: return "无访问权限";
+    case ETIMEDOUT: return "请求超时";
+    case ENOMEM: return "内存不足";
+    case ENOSPC: return "存储空间不足";
+    case ENODEV: return "设备不可用";
+    case EIO: return "读写或网络请求失败";
+    case EPROTO: return "服务响应格式错误";
+    case EFBIG: case E2BIG: return "内容超出大小限制";
+    case ECANCELED: return "已取消";
+    default: return detail && *detail ? detail : strerror(code);
+    }
+}
+
 static uint32_t submit(ui_state_t *s, ag_operation_t operation, const char *text, const char *argument)
 {
-    if (!s->services) { message(s, "Linux 服务不可用"); return 0; }
-    if (s->pending_id) { message(s, "请等待当前操作或先取消"); return 0; }
+    if (!s->services) { message(s, tr(s, "Linux service unavailable", "Linux 服务不可用")); return 0; }
+    if (s->pending_id) { message(s, tr(s, "Wait for the current task or cancel it first", "请等待当前操作或先取消")); return 0; }
     uint32_t id = ag_services_submit(s->services, operation, text, argument);
-    if (!id) { message(s, strerror(errno)); return 0; }
+    if (!id) { message(s, error_text(s, errno, NULL)); return 0; }
     s->pending_id = id;
     s->pending_operation = operation;
     s->cancelled = false;
-    message(s, "处理中...");
+    message(s, tr(s, "Working...", "处理中..."));
     return id;
 }
 
@@ -188,7 +224,7 @@ static void cancel_request(ui_state_t *s)
 {
     s->live_translation = false;
     if (s->pending_id) { s->cancelled = true; ag_services_cancel(s->services, s->pending_id); }
-    message(s, "已取消");
+    message(s, tr(s, "Cancelled", "已取消"));
 }
 
 static void navigate(ui_state_t *s, aiglass_page_t page, bool remember)
@@ -373,16 +409,16 @@ static void make_menu(ui_state_t *s, int width, int height)
     int cell_w = (width - 3 * UI_GAP) / 4;
     int cell_h = (height - UI_BUTTON - 2 * UI_GAP) / 2;
     for (unsigned i = 0; i < 8; ++i)
-        icon_button(s, s->body, titles[pages[i]], (int)(i % 4) * (cell_w + UI_GAP),
+        icon_button(s, s->body, localized(s, titles[pages[i]]), (int)(i % 4) * (cell_w + UI_GAP),
                     (int)(i / 4) * (cell_h + UI_GAP), cell_w, cell_h, pages[i]);
-    button(s, s->body, "全部应用", 0, height - UI_BUTTON, width, UI_BUTTON, ACT_PAGE, AIGLASS_PAGE_APPS, NULL);
+    button(s, s->body, tr(s, "All apps", "全部应用"), 0, height - UI_BUTTON, width, UI_BUTTON, ACT_PAGE, AIGLASS_PAGE_APPS, NULL);
 }
 
 static lv_obj_t *make_rail(ui_state_t *s, int width, int height)
 {
     static const aiglass_page_t pages[] = {AIGLASS_PAGE_TRANSLATE, AIGLASS_PAGE_CHAT, AIGLASS_PAGE_PHONE};
     for (unsigned i = 0; i < 3; ++i) {
-        lv_obj_t *item = icon_button(s, s->body, titles[pages[i]], 0, (int)i * ((height - 2 * UI_GAP) / 3 + UI_GAP), UI_RAIL, (height - 2 * UI_GAP) / 3, pages[i]);
+        lv_obj_t *item = icon_button(s, s->body, localized(s, titles[pages[i]]), 0, (int)i * ((height - 2 * UI_GAP) / 3 + UI_GAP), UI_RAIL, (height - 2 * UI_GAP) / 3, pages[i]);
         if (pages[i] == s->page) outline(item, true);
     }
     return box(s->body, UI_RAIL + UI_GAP, 0, width - UI_RAIL - UI_GAP, height);
@@ -394,21 +430,27 @@ static void make_conversation(ui_state_t *s, int width, int height)
     lv_obj_t *content = make_rail(s, width, height);
     int w = width - UI_RAIL - UI_GAP;
     char heading[64];
-    snprintf(heading, sizeof(heading), "译为%s", languages[s->language]);
+    snprintf(heading, sizeof(heading), tr(s, "Translate to %s", "译为%s"), localized(s, languages[s->target_language]));
     if (translation) button(s, content, heading, 0, 0, w, 28, ACT_LANGUAGE, 0, NULL);
-    else label(s, content, "AI 助手", 0, 2, w, 24);
-    s->input_hint = label(s, content, s->draft[0] ? s->draft : "输入文字或使用语音", 0, 34, w, 24);
+    else label(s, content, tr(s, "AI Chat", "AI 助手"), 0, 2, w, 24);
+    s->input_hint = label(s, content, s->draft[0] ? s->draft : tr(s, "Type or use voice input", "输入文字或使用语音"), 0, 34, w, 24);
     transcript(s, content, 0, 62, w, height - 138,
-               translation ? (s->translation[0] ? s->translation : "翻译结果将显示在这里") :
-                             (s->chat[0] ? s->chat : "输入问题，开始对话"));
+               translation ? (s->translation[0] ? s->translation : tr(s, "Your translation will appear here", "翻译结果将显示在这里")) :
+                             (s->chat[0] ? s->chat : tr(s, "Ask a question to start a conversation", "输入问题，开始对话")));
     int bw = (w - 12) / 3;
-    button(s, content, "输入", 0, height - 68, bw, 30, ACT_EDIT, 0, NULL);
-    button(s, content, "发送", bw + 6, height - 68, bw, 30, ACT_SEND, 0, NULL);
-    button(s, content, "语音", 2 * (bw + 6), height - 68, bw, 30, ACT_VOICE, 0, NULL);
+    button(s, content, tr(s, "Type", "输入"), 0, height - 68, bw, 30, ACT_EDIT, 0, NULL);
+    button(s, content, tr(s, "Send", "发送"), bw + 6, height - 68, bw, 30, ACT_SEND, 0, NULL);
+    button(s, content, tr(s, "Voice", "语音"), 2 * (bw + 6), height - 68, bw, 30, ACT_VOICE, 0, NULL);
     if (translation) {
-        button(s, content, s->live_translation ? "停止字幕" : "连续字幕", 0, height - 32, (w - 6) / 2, 30, ACT_LIVE, 0, NULL);
-        button(s, content, "取消", (w + 6) / 2, height - 32, (w - 6) / 2, 30, ACT_CANCEL, 0, NULL);
-    } else button(s, content, "取消请求", 0, height - 32, w, 30, ACT_CANCEL, 0, NULL);
+        button(s, content, s->live_translation ? tr(s, "Stop captions", "停止字幕") : tr(s, "Live captions", "连续字幕"), 0, height - 32, (w - 6) / 2, 30, ACT_LIVE, 0, NULL);
+        button(s, content, tr(s, "Cancel", "取消"), (w + 6) / 2, height - 32, (w - 6) / 2, 30, ACT_CANCEL, 0, NULL);
+    } else button(s, content, tr(s, "Cancel request", "取消请求"), 0, height - 32, w, 30, ACT_CANCEL, 0, NULL);
+}
+
+static void language_button(ui_state_t *s, int x, int y, int width)
+{
+    button(s, s->body, tr(s, "Language / 中文", "语言 / English"),
+           x, y, width, 34, ACT_UI_LANGUAGE, 0, NULL);
 }
 
 static void make_pairing(ui_state_t *s, int width, int height)
@@ -418,22 +460,23 @@ static void make_pairing(ui_state_t *s, int width, int height)
     int left_width = (width - UI_GAP) / 2;
     lv_obj_t *card = box(s->body, 0, 0, left_width, height - 48);
     outline(card, true);
-    label(s, card, status.phone_paired ? "手机已配对" : "首次连接", 16, 16, left_width - 32, 24);
+    label(s, card, status.phone_paired ? tr(s, "Phone paired", "手机已配对") : tr(s, "First connection", "首次连接"), 16, 16, left_width - 32, 24);
     char identity[64];
     snprintf(identity, sizeof(identity), "V821 · %.8s", status.device_id);
     label(s, card, identity, 16, 56, left_width - 32, 24);
-    lv_obj_t *code = label(s, card, status.phone_paired ? "绑定已保存" : status.pairing_code,
+    lv_obj_t *code = label(s, card, status.phone_paired ? tr(s, "Pairing saved", "绑定已保存") : status.pairing_code,
                           16, 104, left_width - 32, 42);
     lv_obj_set_style_text_letter_space(code, status.phone_paired ? 0 : 10, 0);
-    label(s, card, status.phone_paired ? "重启后可恢复连接" : "在手机端输入六位配对码", 16, 160, left_width - 32, 48);
+    label(s, card, status.phone_paired ? tr(s, "Reconnects after a restart", "重启后可恢复连接") : tr(s, "Enter this code on your phone", "在手机端输入六位配对码"), 16, 160, left_width - 32, 48);
     lv_obj_t *instructions = label(s, s->body,
-        status.phone_paired ? "连接状态与文件由同一服务管理。\n\n更换手机时，先解除当前绑定。" :
-        "1. 打开手机伴侣，查找设备\n\n2. 核对设备编号，输入配对码\n\n3. 配对成功后进入应用",
+        status.phone_paired ? tr(s, "This service manages your connection and files.\n\nUnpair before switching phones.", "连接状态与文件由同一服务管理。\n\n更换手机时，先解除当前绑定。") :
+        tr(s, "1. Open the companion and tap Find device.\n\n2. Check the device ID and enter the code.\n\n3. Open the home page.", "1. 打开手机伴侣，查找设备\n\n2. 核对设备编号，输入配对码\n\n3. 配对成功后进入应用"),
         left_width + UI_GAP, 12, width - left_width - UI_GAP, height - 72);
     lv_label_set_long_mode(instructions, LV_LABEL_LONG_WRAP);
-    button(s, s->body, status.phone_paired ? (s->unpair_confirm ? "确认解除" : "解除配对") : "刷新配对码",
+    language_button(s, 16, height - 100, left_width - 32);
+    button(s, s->body, status.phone_paired ? (s->unpair_confirm ? tr(s, "Confirm unpair", "确认解除") : tr(s, "Unpair", "解除配对")) : tr(s, "New pairing code", "刷新配对码"),
            0, height - 36, left_width, 36, ACT_UNPAIR, 0, NULL);
-    button(s, s->body, "进入应用", left_width + UI_GAP, height - 36,
+    button(s, s->body, tr(s, "Open menu", "进入应用"), left_width + UI_GAP, height - 36,
            width - left_width - UI_GAP, 36, ACT_PAGE, AIGLASS_PAGE_MENU, NULL);
 }
 
@@ -441,31 +484,49 @@ static void make_phone(ui_state_t *s, int width, int height)
 {
     lv_obj_t *content = make_rail(s, width, height);
     int w = width - UI_RAIL - UI_GAP;
-    s->dynamic = label(s, content, "等待手机连接", 0, 0, w, 82);
+    s->dynamic = label(s, content, tr(s, "Waiting for phone", "等待手机连接"), 0, 0, w, 82);
     lv_label_set_long_mode(s->dynamic, LV_LABEL_LONG_WRAP);
-    transcript(s, content, 0, 88, w, height - 132, s->phone_message[0] ? s->phone_message : "手机消息与文件接收状态");
-    button(s, content, "文件", 0, height - 32, (w - 6) / 2, 30, ACT_PAGE, AIGLASS_PAGE_FILES, NULL);
-    button(s, content, "设备配对", (w + 6) / 2, height - 32, (w - 6) / 2, 30, ACT_PAGE, AIGLASS_PAGE_PAIRING, NULL);
+    const char *body = s->phone_message;
+    char update[192];
+    switch (s->phone_event) {
+    case AG_PHONE_FILE_RECEIVED:
+        snprintf(update, sizeof(update), tr(s, "File received: %.120s", "已接收文件：%.120s"), body);
+        body = update;
+        break;
+    case AG_PHONE_NOTE_RECEIVED:
+        snprintf(update, sizeof(update), tr(s, "Note received: %.120s", "已接收笔记：%.120s"), body);
+        body = update;
+        break;
+    case AG_PHONE_FILES_CHANGED:
+        body = tr(s, "Phone updated files", "手机已更新文件");
+        break;
+    case AG_PHONE_TEXT:
+        if (!body[0]) body = tr(s, "Messages and file updates", "手机消息与文件接收状态");
+        break;
+    }
+    transcript(s, content, 0, 88, w, height - 132, body);
+    button(s, content, tr(s, "Files", "文件"), 0, height - 32, (w - 6) / 2, 30, ACT_PAGE, AIGLASS_PAGE_FILES, NULL);
+    button(s, content, tr(s, "Pair device", "设备配对"), (w + 6) / 2, height - 32, (w - 6) / 2, 30, ACT_PAGE, AIGLASS_PAGE_PAIRING, NULL);
 }
 
 static void make_media(ui_state_t *s, int width, int height)
 {
     bool camera = s->page == AIGLASS_PAGE_CAMERA;
-    s->dynamic = label(s, s->body, "准备就绪", 8, 12, width - 16, 64);
+    s->dynamic = label(s, s->body, tr(s, "Ready", "准备就绪"), 8, 12, width - 16, 64);
     lv_label_set_long_mode(s->dynamic, LV_LABEL_LONG_WRAP);
-    label(s, s->body, camera ? "照片与录像保存至媒体目录" : "本地麦克风录音，保存为 WAV", 8, 92, width - 16, 48);
+    label(s, s->body, camera ? tr(s, "Photos and videos are saved to Media", "照片与录像保存至媒体目录") : tr(s, "Record WAV audio from the local microphone", "本地麦克风录音，保存为 WAV"), 8, 92, width - 16, 48);
     int bw = (width - 16) / 3;
-    button(s, s->body, camera ? "拍照" : "录音", 0, height - 78, bw, 34,
+    button(s, s->body, camera ? tr(s, "Photo", "拍照") : tr(s, "Record", "录音"), 0, height - 78, bw, 34,
            ACT_OPERATION, camera ? AG_PHOTO : AG_AUDIO_START, NULL);
-    button(s, s->body, camera ? "录像" : "文件", bw + 8, height - 78, bw, 34,
+    button(s, s->body, camera ? tr(s, "Video", "录像") : tr(s, "Files", "文件"), bw + 8, height - 78, bw, 34,
            camera ? ACT_OPERATION : ACT_PAGE, camera ? AG_VIDEO_START : AIGLASS_PAGE_FILES, NULL);
-    button(s, s->body, "停止", 2 * (bw + 8), height - 78, bw, 34, ACT_OPERATION, AG_MEDIA_STOP, NULL);
-    button(s, s->body, "媒体文件", 0, height - 34, width, 34, ACT_FOLDER, 0, "media");
+    button(s, s->body, tr(s, "Stop", "停止"), 2 * (bw + 8), height - 78, bw, 34, ACT_OPERATION, AG_MEDIA_STOP, NULL);
+    button(s, s->body, tr(s, "Media files", "媒体文件"), 0, height - 34, width, 34, ACT_FOLDER, 0, "media");
 }
 
 static void make_files(ui_state_t *s, int width, int height)
 {
-    const char *names[] = {"收件箱", "媒体", "笔记"};
+    const char *names[] = {tr(s, "Inbox", "收件箱"), tr(s, "Media", "媒体"), tr(s, "Notes", "笔记")};
     const char *folders[] = {"inbox", "media", "notes"};
     int bw = (width - 12) / 3;
     for (unsigned i = 0; i < 3; ++i) {
@@ -476,14 +537,14 @@ static void make_files(ui_state_t *s, int width, int height)
         int action_width = (width - 18) / 4;
         label(s, s->body, s->selected_file, 0, 38, width, 24);
         transcript(s, s->body, 0, 66, width, height - 110,
-                   s->file_preview[0] ? s->file_preview : "文本可查看；媒体可传至手机");
-        button(s, s->body, "查看", 0, height - 32, action_width, 30, ACT_FILE_READ, 0, NULL);
-        lv_obj_t *play = button(s, s->body, "播放", action_width + 6, height - 32, action_width, 30, ACT_FILE_PLAY, 0, NULL);
+                   s->file_preview[0] ? s->file_preview : tr(s, "View text here or transfer media to your phone", "文本可查看；媒体可传至手机"));
+        button(s, s->body, tr(s, "View", "查看"), 0, height - 32, action_width, 30, ACT_FILE_READ, 0, NULL);
+        lv_obj_t *play = button(s, s->body, tr(s, "Play", "播放"), action_width + 6, height - 32, action_width, 30, ACT_FILE_PLAY, 0, NULL);
         lv_obj_add_state(play, LV_STATE_DISABLED);
         lv_obj_set_style_opa(play, LV_OPA_40, LV_STATE_DISABLED);
         lv_group_remove_obj(play);
-        button(s, s->body, "停止", 2 * (action_width + 6), height - 32, action_width, 30, ACT_OPERATION, AG_MEDIA_STOP, NULL);
-        button(s, s->body, s->delete_confirm ? "确认删除" : "删除", 3 * (action_width + 6), height - 32, action_width, 30, ACT_FILE_DELETE, 0, NULL);
+        button(s, s->body, tr(s, "Stop", "停止"), 2 * (action_width + 6), height - 32, action_width, 30, ACT_OPERATION, AG_MEDIA_STOP, NULL);
+        button(s, s->body, s->delete_confirm ? tr(s, "Confirm delete", "确认删除") : tr(s, "Delete", "删除"), 3 * (action_width + 6), height - 32, action_width, 30, ACT_FILE_DELETE, 0, NULL);
     } else {
         lv_obj_t *list = box(s->body, 0, 38, width, height - 80);
         lv_obj_add_flag(list, LV_OBJ_FLAG_SCROLLABLE);
@@ -499,25 +560,25 @@ static void make_files(ui_state_t *s, int width, int height)
             }
         }
         cJSON_Delete(items);
-        if (!row) label(s, list, "目录为空，或点击刷新", 8, 12, width - 16, 24);
-        button(s, s->body, "刷新文件", 0, height - 32, width, 30, ACT_OPERATION, AG_LIST_FILES, s->folder);
+        if (!row) label(s, list, tr(s, "No files. Try refreshing.", "目录为空，或点击刷新"), 8, 12, width - 16, 24);
+        button(s, s->body, tr(s, "Refresh files", "刷新文件"), 0, height - 32, width, 30, ACT_OPERATION, AG_LIST_FILES, s->folder);
     }
 }
 
 static void make_notes(ui_state_t *s, int width, int height)
 {
     button(s, s->body, s->note_name, 0, 0, width, 30, ACT_EDIT, 4, NULL);
-    transcript(s, s->body, 0, 38, width, height - 80, s->note[0] ? s->note : "记录文字内容");
-    button(s, s->body, "编辑", 0, height - 32, (width - 8) / 2, 30, ACT_EDIT, 1, NULL);
-    button(s, s->body, "保存", (width + 8) / 2, height - 32, (width - 8) / 2, 30, ACT_NOTE_SAVE, 0, NULL);
+    transcript(s, s->body, 0, 38, width, height - 80, s->note[0] ? s->note : tr(s, "Write a note", "记录文字内容"));
+    button(s, s->body, tr(s, "Edit", "编辑"), 0, height - 32, (width - 8) / 2, 30, ACT_EDIT, 1, NULL);
+    button(s, s->body, tr(s, "Save", "保存"), (width + 8) / 2, height - 32, (width - 8) / 2, 30, ACT_NOTE_SAVE, 0, NULL);
 }
 
 static void make_browser(ui_state_t *s, int width, int height)
 {
-    button(s, s->body, s->url[0] ? s->url : "输入网页地址", 0, 0, width, 30, ACT_EDIT, 2, NULL);
-    transcript(s, s->body, 0, 38, width, height - 80, s->browser[0] ? s->browser : "显示网页文字内容");
-    button(s, s->body, "打开", 0, height - 32, (width - 8) / 2, 30, ACT_BROWSER, 0, NULL);
-    button(s, s->body, "取消", (width + 8) / 2, height - 32, (width - 8) / 2, 30, ACT_CANCEL, 0, NULL);
+    button(s, s->body, s->url[0] ? s->url : tr(s, "Enter web address", "输入网页地址"), 0, 0, width, 30, ACT_EDIT, 2, NULL);
+    transcript(s, s->body, 0, 38, width, height - 80, s->browser[0] ? s->browser : tr(s, "Web page text will appear here", "显示网页文字内容"));
+    button(s, s->body, tr(s, "Open", "打开"), 0, height - 32, (width - 8) / 2, 30, ACT_BROWSER, 0, NULL);
+    button(s, s->body, tr(s, "Cancel", "取消"), (width + 8) / 2, height - 32, (width - 8) / 2, 30, ACT_CANCEL, 0, NULL);
 }
 
 static void slider_changed(lv_event_t *event)
@@ -530,9 +591,9 @@ static void slider_changed(lv_event_t *event)
     s->settings_due = lv_tick_get() + 300;
 }
 
-static void make_settings(ui_state_t *s, int width)
+static void make_settings(ui_state_t *s, int width, int height)
 {
-    label(s, s->body, "显示亮度", 4, 12, width - 8, 24);
+    label(s, s->body, tr(s, "Brightness", "显示亮度"), 4, 12, width - 8, 24);
     lv_obj_t *slider = lv_slider_create(s->body);
     lv_obj_set_pos(slider, 14, 52);
     lv_obj_set_size(slider, (lv_coord_t)(width - 28), 10);
@@ -548,10 +609,11 @@ static void make_settings(ui_state_t *s, int width)
         lv_obj_add_state(slider, LV_STATE_DISABLED);
         lv_group_remove_obj(slider);
     }
-    label(s, s->body, "音频播放 / 音量", 4, 96, width - 8, 24);
-    label(s, s->body, "播放接口尚未接入", 4, 128, width - 8, 24);
-    s->dynamic = label(s, s->body, "调整后应用到设备", 4, 176, width - 8, 58);
+    label(s, s->body, tr(s, "Audio playback / Volume", "音频播放 / 音量"), 4, 96, width - 8, 24);
+    label(s, s->body, tr(s, "Playback is unavailable", "播放接口尚未接入"), 4, 128, width - 8, 24);
+    s->dynamic = label(s, s->body, tr(s, "Changes apply to the device", "调整后应用到设备"), 4, 176, width - 8, 58);
     lv_label_set_long_mode(s->dynamic, LV_LABEL_LONG_WRAP);
+    language_button(s, 0, height - 36, width);
 }
 
 static void make_apps(ui_state_t *s, int width, int height)
@@ -561,24 +623,25 @@ static void make_apps(ui_state_t *s, int width, int height)
     int bw = (width - 2 * UI_GAP) / 3;
     int bh = (height - 84 - UI_GAP) / 2;
     for (unsigned i = 0; i < 6; ++i)
-        icon_button(s, s->body, titles[pages[i]], (int)(i % 3) * (bw + UI_GAP),
+        icon_button(s, s->body, localized(s, titles[pages[i]]), (int)(i % 3) * (bw + UI_GAP),
                     (int)(i / 3) * (bh + UI_GAP), bw, bh, pages[i]);
-    button(s, s->body, s->url[0] ? s->url : "输入下载地址", 0, height - 72, width, 30, ACT_EDIT, 2, NULL);
-    button(s, s->body, s->download_name, 0, height - 34, width - 86, 32, ACT_EDIT, 3, NULL);
-    button(s, s->body, "下载", width - 78, height - 34, 78, 32, ACT_DOWNLOAD, 0, NULL);
+    button(s, s->body, s->url[0] ? s->url : tr(s, "Enter download URL", "输入下载地址"), 0, height - 72, width, 30, ACT_EDIT, 2, NULL);
+    const int download_width = 112;
+    button(s, s->body, s->download_name, 0, height - 34, width - download_width - 8, 32, ACT_EDIT, 3, NULL);
+    button(s, s->body, tr(s, "Download", "下载"), width - download_width, height - 34, download_width, 32, ACT_DOWNLOAD, 0, NULL);
 }
 
 static void make_game(ui_state_t *s, int width, int height)
 {
-    button(s, s->body, game_names[s->game_mode], 0, 0, width - 78, 30, ACT_GAME_MODE, 0, NULL);
-    button(s, s->body, "暂停", width - 70, 0, 70, 30, ACT_GAME_PAUSE, 0, NULL);
+    button(s, s->body, localized(s, game_names[s->game_mode]), 0, 0, width - 78, 30, ACT_GAME_MODE, 0, NULL);
+    button(s, s->body, tr(s, "Pause", "暂停"), width - 70, 0, 70, 30, ACT_GAME_PAUSE, 0, NULL);
     lv_obj_t *arena = box(s->body, 0, 38, width, height - 80);
     outline(arena, false);
-    s->game = aiglass_game_create(arena, s->game_mode, s->font);
+    s->game = aiglass_game_create_localized(arena, s->game_mode, s->font, s->chinese);
     int bw = (width - 16) / 3;
-    button(s, s->body, "左", 0, height - 34, bw, 32, ACT_GAME_KEY, LV_KEY_LEFT, NULL);
-    button(s, s->body, "跳跃/发射", bw + 8, height - 34, bw, 32, ACT_GAME_KEY, LV_KEY_ENTER, NULL);
-    button(s, s->body, "右", 2 * (bw + 8), height - 34, bw, 32, ACT_GAME_KEY, LV_KEY_RIGHT, NULL);
+    button(s, s->body, tr(s, "Left", "左"), 0, height - 34, bw, 32, ACT_GAME_KEY, LV_KEY_LEFT, NULL);
+    button(s, s->body, tr(s, "Jump / Fire", "跳跃/发射"), bw + 8, height - 34, bw, 32, ACT_GAME_KEY, LV_KEY_ENTER, NULL);
+    button(s, s->body, tr(s, "Right", "右"), 2 * (bw + 8), height - 34, bw, 32, ACT_GAME_KEY, LV_KEY_RIGHT, NULL);
 }
 
 static uint32_t focus_time(ui_state_t *s)
@@ -595,16 +658,16 @@ static void save_focus(ui_state_t *s)
 
 static void make_focus(ui_state_t *s, int width, int height)
 {
-    s->dynamic = label(s, s->body, "专注计时 / 木鱼计数", 12, 12, width - 24, 134);
+    s->dynamic = label(s, s->body, tr(s, "Focus timer / Tap counter", "专注计时 / 木鱼计数"), 12, 12, width - 24, 134);
     lv_label_set_long_mode(s->dynamic, LV_LABEL_LONG_WRAP);
-    button(s, s->body, s->focus_running ? "结束打坐" : "开始打坐", 0, height - 76, (width - 8) / 2, 34, ACT_FOCUS_TIMER, 0, NULL);
-    button(s, s->body, "敲木鱼", (width + 8) / 2, height - 76, (width - 8) / 2, 34, ACT_FOCUS_TAP, 0, NULL);
-    button(s, s->body, "保存进度", 0, height - 34, width, 32, ACT_FOCUS_SAVE, 0, NULL);
+    button(s, s->body, s->focus_running ? tr(s, "End session", "结束打坐") : tr(s, "Start session", "开始打坐"), 0, height - 76, (width - 8) / 2, 34, ACT_FOCUS_TIMER, 0, NULL);
+    button(s, s->body, tr(s, "Tap", "敲木鱼"), (width + 8) / 2, height - 76, (width - 8) / 2, 34, ACT_FOCUS_TAP, 0, NULL);
+    button(s, s->body, tr(s, "Save progress", "保存进度"), 0, height - 34, width, 32, ACT_FOCUS_SAVE, 0, NULL);
 }
 
 static void make_navigation(ui_state_t *s, int width, int height)
 {
-    s->dynamic = label(s, s->body, "等待手机导航数据", 12, 12, width - 24, height - 24);
+    s->dynamic = label(s, s->body, tr(s, "Waiting for directions", "等待手机导航数据"), 12, 12, width - 24, height - 24);
     lv_label_set_long_mode(s->dynamic, LV_LABEL_LONG_WRAP);
 }
 
@@ -641,7 +704,7 @@ static void open_editor(ui_state_t *s, unsigned field)
     s->modal = box(s->root, 0, 0, s->width, s->height);
     lv_obj_set_style_bg_color(s->modal, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(s->modal, LV_OPA_COVER, 0);
-    label(s, s->modal, field == 2 ? "网页 / 下载地址" : field >= 3 ? "文件名" : "输入文字", 12, 8, s->width - 24, 24);
+    label(s, s->modal, field == 2 ? tr(s, "Web / Download URL", "网页 / 下载地址") : field >= 3 ? tr(s, "File name", "文件名") : tr(s, "Enter text", "输入文字"), 12, 8, s->width - 24, 24);
     s->editor = lv_textarea_create(s->modal);
     lv_obj_set_pos(s->editor, 8, 36);
     lv_obj_set_size(s->editor, s->width - 16, 64);
@@ -664,8 +727,8 @@ static void open_editor(ui_state_t *s, unsigned field)
     lv_keyboard_set_textarea(s->keyboard, s->editor);
     lv_obj_add_event_cb(s->keyboard, keyboard_event, LV_EVENT_ALL, s);
     lv_group_add_obj(s->group, s->keyboard);
-    button(s, s->modal, "取消", 8, s->height - 34, (s->width - 24) / 2, 30, ACT_EDITOR_CANCEL, 0, NULL);
-    button(s, s->modal, "完成", (s->width + 8) / 2, s->height - 34, (s->width - 24) / 2, 30, ACT_EDITOR_SAVE, 0, NULL);
+    button(s, s->modal, tr(s, "Cancel", "取消"), 8, s->height - 34, (s->width - 24) / 2, 30, ACT_EDITOR_CANCEL, 0, NULL);
+    button(s, s->modal, tr(s, "Done", "完成"), (s->width + 8) / 2, s->height - 34, (s->width - 24) / 2, 30, ACT_EDITOR_SAVE, 0, NULL);
     lv_group_focus_obj(s->keyboard);
 }
 
@@ -686,6 +749,19 @@ static void on_action(lv_event_t *event)
     if (code != LV_EVENT_CLICKED) return;
     if (lv_obj_has_state(lv_event_get_target(event), LV_STATE_DISABLED)) return;
     switch (binding->action) {
+    case ACT_UI_LANGUAGE: {
+        s->chinese = !s->chinese;
+        int rc = ag_services_save_language(s->services, s->chinese);
+        lv_label_set_text(lv_obj_get_child(s->back, 0), tr(s, "Back", "返回"));
+        ag_status_t status;
+        ag_services_status(s->services, &status);
+        if (!status.last_message[0])
+            lv_label_set_text(s->notification, tr(s, "No phone messages yet", "尚未收到手机消息"));
+        message(s, rc ? tr(s, "Language changed for this session only", "语言仅在本次使用中生效")
+                      : tr(s, "Language set to English", "已切换为中文"));
+        s->rebuild = true;
+        break;
+    }
     case ACT_UNPAIR:
         if (s->phone_paired && !s->unpair_confirm) {
             s->unpair_confirm = true;
@@ -696,7 +772,7 @@ static void on_action(lv_event_t *event)
             int rc = ag_services_unpair(s->services);
             s->unpair_confirm = false;
             s->rebuild = true;
-            message(s, rc ? strerror(-rc) : "配对码已更新");
+            message(s, rc ? error_text(s, -rc, NULL) : tr(s, "Pairing code updated", "配对码已更新"));
         }
         break;
     case ACT_PAGE: navigate(s, (aiglass_page_t)binding->value, true); break;
@@ -704,7 +780,7 @@ static void on_action(lv_event_t *event)
     case ACT_EDIT:
         if ((binding->value == 1 || binding->value == 4) && s->services &&
             !s->note_ready) {
-            message(s, "请等待笔记读取完成"); break;
+            message(s, tr(s, "Wait for the note to load", "请等待笔记读取完成")); break;
         }
         open_editor(s, (unsigned)binding->value);
         break;
@@ -717,24 +793,24 @@ static void on_action(lv_event_t *event)
     }
     case ACT_EDITOR_CANCEL: s->rebuild = s->close_editor = true; break;
     case ACT_SEND:
-        if (!s->draft[0]) { message(s, "请先输入内容"); break; }
+        if (!s->draft[0]) { message(s, tr(s, "Enter some text first", "请先输入内容")); break; }
         if (submit(s, s->page == AIGLASS_PAGE_TRANSLATE ? AG_TRANSLATE : AG_CHAT,
-                   s->draft, language_codes[s->language])) {
-            if (s->page == AIGLASS_PAGE_CHAT) append_text(s->chat, sizeof(s->chat), "我：", s->draft);
+                   s->draft, language_codes[s->target_language])) {
+            if (s->page == AIGLASS_PAGE_CHAT) append_text(s->chat, sizeof(s->chat), tr(s, "Me: ", "我："), s->draft);
             s->rebuild = true;
         }
         break;
     case ACT_VOICE:
-        submit(s, s->page == AIGLASS_PAGE_TRANSLATE ? AG_VOICE_TRANSLATE : AG_VOICE_CHAT, "", language_codes[s->language]);
+        submit(s, s->page == AIGLASS_PAGE_TRANSLATE ? AG_VOICE_TRANSLATE : AG_VOICE_CHAT, "", language_codes[s->target_language]);
         break;
     case ACT_LIVE:
         if (s->live_translation) cancel_request(s);
-        else if (submit(s, AG_VOICE_TRANSLATE, "", language_codes[s->language])) s->live_translation = true;
+        else if (submit(s, AG_VOICE_TRANSLATE, "", language_codes[s->target_language])) s->live_translation = true;
         s->rebuild = true;
         break;
     case ACT_LANGUAGE:
         cancel_request(s);
-        s->language = (s->language + 1) % 3;
+        s->target_language = (s->target_language + 1) % 3;
         s->rebuild = true;
         break;
     case ACT_CANCEL: cancel_request(s); break;
@@ -766,7 +842,7 @@ static void on_action(lv_event_t *event)
         else { s->delete_confirm = true; s->rebuild = true; }
         break;
     case ACT_NOTE_SAVE:
-        if (!s->note_ready) { message(s, "请等待笔记读取完成"); break; }
+        if (!s->note_ready) { message(s, tr(s, "Wait for the note to load", "请等待笔记读取完成")); break; }
         submit(s, AG_WRITE_NOTE, s->note, s->note_name);
         break;
     case ACT_BROWSER: submit(s, AG_BROWSE, s->url, ""); break;
@@ -775,18 +851,18 @@ static void on_action(lv_event_t *event)
     case ACT_GAME_KEY: aiglass_game_key(s->game, (uint32_t)binding->value); break;
     case ACT_GAME_PAUSE: aiglass_game_pause(s->game); break;
     case ACT_FOCUS_TIMER:
-        if (s->pending_id || (!s->focus_loaded && s->services)) { message(s, "请等待进度读写完成"); break; }
+        if (s->pending_id || (!s->focus_loaded && s->services)) { message(s, tr(s, "Wait for progress to sync", "请等待进度读写完成")); break; }
         if (s->focus_running) { s->focus_seconds = focus_time(s); s->focus_running = false; save_focus(s); }
         else { s->focus_started = lv_tick_get(); s->focus_running = true; }
         s->rebuild = true;
         break;
     case ACT_FOCUS_TAP:
-        if (s->pending_id || (!s->focus_loaded && s->services)) { message(s, "请等待进度读写完成"); break; }
+        if (s->pending_id || (!s->focus_loaded && s->services)) { message(s, tr(s, "Wait for progress to sync", "请等待进度读写完成")); break; }
         if (s->merit < UINT32_MAX) ++s->merit;
         save_focus(s);
         break;
     case ACT_FOCUS_SAVE:
-        if (!s->focus_loaded && s->services) { message(s, "请等待进度读取完成"); break; }
+        if (!s->focus_loaded && s->services) { message(s, tr(s, "Wait for progress to load", "请等待进度读取完成")); break; }
         save_focus(s);
         break;
     }
@@ -805,7 +881,7 @@ static void render_page(ui_state_t *s)
     s->rebuild = false;
     int width = s->width - 2 * UI_MARGIN;
     int height = s->height - UI_HEADER - UI_FOOTER - 2 * UI_MARGIN;
-    lv_label_set_text(s->title, titles[s->page]);
+    lv_label_set_text(s->title, localized(s, titles[s->page]));
     switch (s->page) {
     case AIGLASS_PAGE_PAIRING: make_pairing(s, width, height); break;
     case AIGLASS_PAGE_MENU: make_menu(s, width, height); break;
@@ -815,7 +891,7 @@ static void render_page(ui_state_t *s)
     case AIGLASS_PAGE_FILES: make_files(s, width, height); break;
     case AIGLASS_PAGE_NOTES: make_notes(s, width, height); break;
     case AIGLASS_PAGE_BROWSER: make_browser(s, width, height); break;
-    case AIGLASS_PAGE_SETTINGS: make_settings(s, width); break;
+    case AIGLASS_PAGE_SETTINGS: make_settings(s, width, height); break;
     case AIGLASS_PAGE_APPS: make_apps(s, width, height); break;
     case AIGLASS_PAGE_GAME: make_game(s, width, height); break;
     case AIGLASS_PAGE_FOCUS: make_focus(s, width, height); break;
@@ -839,7 +915,7 @@ static void receive_result(ui_state_t *s, const ag_result_t *result)
         if (s->cancelled) {
             if (result->operation == AG_READ_FILE && !s->note_ready) s->note_loaded = false;
             s->cancelled = false;
-            message(s, "已取消");
+            message(s, tr(s, "Cancelled", "已取消"));
             return;
         }
     }
@@ -847,21 +923,21 @@ static void receive_result(ui_state_t *s, const ag_result_t *result)
         if (result->code == -ENOENT && result->operation == AG_READ_FILE &&
             (!strcmp(result->detail, "notes/focus.json") || !strcmp(result->detail, "notes/note.txt"))) {
             if (!strcmp(result->detail, "notes/note.txt")) s->note_ready = true;
-            message(s, "准备就绪"); return;
+            message(s, tr(s, "Ready", "准备就绪")); return;
         }
         if (result->operation == AG_VOICE_TRANSLATE) { s->live_translation = false; s->rebuild = true; }
-        message(s, result->text);
+        message(s, error_text(s, -result->code, result->text));
         return;
     }
     switch (result->operation) {
     case AG_CHAT: case AG_VOICE_CHAT:
-        if (result->operation == AG_VOICE_CHAT) append_text(s->chat, sizeof(s->chat), "我：", result->detail);
-        append_text(s->chat, sizeof(s->chat), "助手：", result->text);
+        if (result->operation == AG_VOICE_CHAT) append_text(s->chat, sizeof(s->chat), tr(s, "Me: ", "我："), result->detail);
+        append_text(s->chat, sizeof(s->chat), tr(s, "Assistant: ", "助手："), result->text);
         if (s->page == AIGLASS_PAGE_CHAT) s->rebuild = true;
         break;
     case AG_TRANSLATE: case AG_VOICE_TRANSLATE:
-        if (result->operation == AG_VOICE_TRANSLATE) append_text(s->translation, sizeof(s->translation), "原文：", result->detail);
-        append_text(s->translation, sizeof(s->translation), "译文：", result->text);
+        if (result->operation == AG_VOICE_TRANSLATE) append_text(s->translation, sizeof(s->translation), tr(s, "Original: ", "原文："), result->detail);
+        append_text(s->translation, sizeof(s->translation), tr(s, "Translation: ", "译文："), result->text);
         if (s->page == AIGLASS_PAGE_TRANSLATE) s->rebuild = true;
         s->live_next = lv_tick_get() + 250;
         break;
@@ -904,23 +980,26 @@ static void receive_result(ui_state_t *s, const ag_result_t *result)
         break;
     case AG_AUDIO_START: case AG_VIDEO_START: case AG_PLAY_AUDIO:
         s->record_started = lv_tick_get(); break;
-    case AG_PHONE_MESSAGE:
-        copy_text(s->phone_message, sizeof(s->phone_message), result->text);
+    case AG_PHONE_MESSAGE: {
+        s->phone_event = result->phone_event;
+        const char *path = strchr(result->detail, '/');
+        copy_text(s->phone_message, sizeof(s->phone_message), path ? path + 1 : result->text);
         if (!strcmp(result->detail, "chat") || !strcmp(result->detail, "translate")) {
             copy_text(s->draft, sizeof(s->draft), result->text);
             navigate(s, !strcmp(result->detail, "chat") ? AIGLASS_PAGE_CHAT : AIGLASS_PAGE_TRANSLATE, true);
-            message(s, "已接收文字，点击发送");
+            message(s, tr(s, "Draft received. Tap Send to continue.", "已接收文字，点击发送"));
             return;
         }
         if (s->page == AIGLASS_PAGE_PHONE) s->rebuild = true;
-        if (s->page == AIGLASS_PAGE_FILES && strchr(result->detail, '/')) {
+        if (s->page == AIGLASS_PAGE_FILES && path) {
             s->selected_file[0] = s->file_preview[0] = '\0';
             if (!s->pending_id) submit(s, AG_LIST_FILES, "", s->folder);
         }
         break;
+    }
     default: break;
     }
-    if (!s->pending_id) message(s, result->operation == AG_PHONE_MESSAGE ? "手机内容已更新" : "完成");
+    if (!s->pending_id) message(s, result->operation == AG_PHONE_MESSAGE ? tr(s, "Phone data updated", "手机内容已更新") : tr(s, "Done", "完成"));
 }
 
 static void update_status(ui_state_t *s)
@@ -936,41 +1015,41 @@ static void update_status(ui_state_t *s)
     }
     if (status.battery_percent < 0) copy_text(battery, sizeof(battery), "--");
     else snprintf(battery, sizeof(battery), "%d%%", status.battery_percent);
-    snprintf(text, sizeof(text), "%s  %s  %s", status.address[0] ? "联网" : "离线",
-             status.phone_connected ? "手机" : "--", battery);
+    snprintf(text, sizeof(text), "%s  %s  %s", status.address[0] ? tr(s, "Online", "联网") : tr(s, "Offline", "离线"),
+             status.phone_connected ? tr(s, "Phone", "手机") : "--", battery);
     lv_label_set_text(s->status, text);
     if (!s->dynamic) return;
     switch (s->page) {
     case AIGLASS_PAGE_PHONE:
-        snprintf(text, sizeof(text), "%s\n%s\n收 %llu KB / 发 %llu KB", status.phone_connected ? "手机已连接" : "等待手机连接",
-                 status.address[0] ? status.address : "网络未连接",
+        snprintf(text, sizeof(text), tr(s, "%s\n%s\nReceived %llu KB / Sent %llu KB", "%s\n%s\n收 %llu KB / 发 %llu KB"), status.phone_connected ? tr(s, "Phone connected", "手机已连接") : tr(s, "Waiting for phone", "等待手机连接"),
+                 status.address[0] ? status.address : tr(s, "No network", "网络未连接"),
                  (unsigned long long)(status.bytes_received / 1024), (unsigned long long)(status.bytes_sent / 1024));
         break;
     case AIGLASS_PAGE_RECORDER: case AIGLASS_PAGE_CAMERA: {
-        if (!status.hardware_available) copy_text(text, sizeof(text), "相机与麦克风不可用");
+        if (!status.hardware_available) copy_text(text, sizeof(text), tr(s, "Camera and microphone unavailable", "相机与麦克风不可用"));
         else {
             unsigned elapsed = status.media_active ? (lv_tick_get() - s->record_started) / 1000 : 0;
-            snprintf(text, sizeof(text), "%s\n%02u:%02u", status.media_active ? "媒体任务进行中" : "准备就绪", elapsed / 60, elapsed % 60);
+            snprintf(text, sizeof(text), "%s\n%02u:%02u", status.media_active ? tr(s, "Recording", "媒体任务进行中") : tr(s, "Ready", "准备就绪"), elapsed / 60, elapsed % 60);
         }
         break;
     }
     case AIGLASS_PAGE_SETTINGS:
-        if (!status.hardware_available) copy_text(text, sizeof(text), "当前显示后端不支持背光调节");
-        else snprintf(text, sizeof(text), "亮度设置 %d%%\n设备应用结果见下方状态", s->brightness);
+        if (!status.hardware_available) copy_text(text, sizeof(text), tr(s, "Backlight control is unavailable", "当前显示后端不支持背光调节"));
+        else snprintf(text, sizeof(text), tr(s, "Brightness %d%%\nSee the status below for updates", "亮度设置 %d%%\n设备应用结果见下方状态"), s->brightness);
         break;
     case AIGLASS_PAGE_FOCUS: {
         unsigned seconds = focus_time(s);
-        snprintf(text, sizeof(text), "专注 %02u:%02u:%02u\n木鱼 %u 次\n%s", seconds / 3600, seconds / 60 % 60, seconds % 60,
-                 s->merit, s->focus_running ? "打坐中" : "本地进度");
+        snprintf(text, sizeof(text), tr(s, "Focus %02u:%02u:%02u\nTaps %u\n%s", "专注 %02u:%02u:%02u\n木鱼 %u 次\n%s"), seconds / 3600, seconds / 60 % 60, seconds % 60,
+                 s->merit, s->focus_running ? tr(s, "Session active", "打坐中") : tr(s, "Local progress", "本地进度"));
         break;
     }
     case AIGLASS_PAGE_NAVIGATION:
-        snprintf(text, sizeof(text), "%s\n\n%s", status.phone_connected ? "手机导航" : "手机未连接",
-                 status.phone_connected && status.navigation[0] ? status.navigation : "等待手机发送路线指引");
+        snprintf(text, sizeof(text), "%s\n\n%s", status.phone_connected ? tr(s, "Phone navigation", "手机导航") : tr(s, "Phone offline", "手机未连接"),
+                 status.phone_connected && status.navigation[0] ? status.navigation : tr(s, "Waiting for directions from your phone", "等待手机发送路线指引"));
         break;
     case AIGLASS_PAGE_RIDE:
-        if (status.phone_connected) snprintf(text, sizeof(text), "骑行\n\n%.1f km/h\n%.2f km", status.speed_kmh, status.distance_km);
-        else copy_text(text, sizeof(text), "骑行\n\n等待手机发送速度与里程");
+        if (status.phone_connected) snprintf(text, sizeof(text), tr(s, "Cycling\n\n%.1f km/h\n%.2f km", "骑行\n\n%.1f km/h\n%.2f km"), status.speed_kmh, status.distance_km);
+        else copy_text(text, sizeof(text), tr(s, "Cycling\n\nWaiting for speed and distance", "骑行\n\n等待手机发送速度与里程"));
         break;
     default: return;
     }
@@ -1038,7 +1117,7 @@ static void tick(lv_timer_t *timer)
     }
     if (connection.message_sequence != s->message_sequence) {
         s->message_sequence = connection.message_sequence;
-        lv_label_set_text(s->notification, connection.last_message[0] ? connection.last_message : "尚未收到手机消息");
+        lv_label_set_text(s->notification, connection.last_message[0] ? connection.last_message : tr(s, "No phone messages yet", "尚未收到手机消息"));
     }
     for (unsigned i = 0; i < 4 && ag_services_poll(s->services, &result); ++i) receive_result(s, &result);
     if (s->rebuild && (!s->modal || s->close_editor)) render_page(s);
@@ -1059,7 +1138,7 @@ static void tick(lv_timer_t *timer)
             s->focus_loaded = submit(s, AG_READ_FILE, "", "notes/focus.json") != 0;
     }
     if (s->live_translation && s->page == AIGLASS_PAGE_TRANSLATE && !s->pending_id && (int32_t)(now - s->live_next) >= 0)
-        if (!submit(s, AG_VOICE_TRANSLATE, "", language_codes[s->language])) s->live_translation = false;
+        if (!submit(s, AG_VOICE_TRANSLATE, "", language_codes[s->target_language])) s->live_translation = false;
     if (s->settings_dirty && !s->pending_id && (int32_t)(now - s->settings_due) >= 0) {
         char number[16];
         snprintf(number, sizeof(number), "%d", s->brightness);
@@ -1099,6 +1178,7 @@ lv_obj_t *aiglass_home_create_with_config(lv_obj_t *parent, const aiglass_home_c
     if (!s->services) s->service_error = errno;
     ag_status_t initial;
     ag_services_status(s->services, &initial);
+    s->chinese = ag_services_chinese(s->services);
     s->hardware_available = initial.hardware_available;
     s->phone_paired = initial.phone_paired;
     s->page = s->services && !initial.phone_paired ? AIGLASS_PAGE_PAIRING : AIGLASS_PAGE_MENU;
@@ -1123,17 +1203,17 @@ lv_obj_t *aiglass_home_create_with_config(lv_obj_t *parent, const aiglass_home_c
     lv_obj_set_style_bg_opa(line, LV_OPA_COVER, 0);
     s->body = box(s->root, UI_MARGIN, UI_HEADER + UI_MARGIN,
                   width - 2 * UI_MARGIN, height - UI_HEADER - UI_FOOTER - 2 * UI_MARGIN);
-    s->back = button(s, s->root, "返回", 8, height - UI_FOOTER, 56, 24, ACT_BACK, 0, NULL);
+    s->back = button(s, s->root, tr(s, "Back", "返回"), 8, height - UI_FOOTER, 56, 24, ACT_BACK, 0, NULL);
     s->footer = label(s, s->root, "", 80, height - UI_FOOTER + 2, width - 92, 22);
     lv_obj_t *message_line = box(s->root, 12, height - 56, width - 24, 1);
     lv_obj_set_style_bg_color(message_line, lv_color_hex(DIM_GREEN), 0);
     lv_obj_set_style_bg_opa(message_line, LV_OPA_COVER, 0);
-    s->notification = label(s, s->root, initial.last_message[0] ? initial.last_message : "尚未收到手机消息",
+    s->notification = label(s, s->root, initial.last_message[0] ? initial.last_message : tr(s, "No phone messages yet", "尚未收到手机消息"),
                             12, height - 50, width - 24, 48);
     render_page(s);
     update_status(s);
-    if (s->service_error) message(s, strerror(s->service_error));
-    else message(s, "选择应用 / 确认进入");
+    if (s->service_error) message(s, error_text(s, s->service_error, NULL));
+    else message(s, tr(s, "Select an app to open it", "选择应用 / 确认进入"));
     s->timer = lv_timer_create(tick, 50, s);
     if (!s->timer) { lv_obj_del(s->root); return NULL; }
     return s->root;

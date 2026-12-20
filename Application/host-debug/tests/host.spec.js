@@ -24,24 +24,41 @@ async function connect(page) {
   await expect(page.locator('.demo-badge')).toHaveText('主机联合调试')
 }
 const fileRow = (page, name) => page.locator('.files-list .list-row').filter({ hasText: name })
-test.beforeEach(async ({ page, request }) => {
+test.beforeEach(async ({ page, request }, info) => {
   page.errors = []
   page.on('pageerror', (error) => page.errors.push(error.message))
+  const english = info.tags.includes('@english')
+  if (!english) {
+    await page.addInitScript(() => localStorage.setItem('v821-companion.language', 'zh'))
+  }
   await call(request, 'ui', { op: 'open', page: 15 })
   await expect
     .poll(async () =>
       (await call(request, 'ui', { op: 'inspect' })).labels.some((label) =>
-        ['解除配对', '刷新配对码'].includes(label),
+        ['Language / 中文', '语言 / English'].includes(label),
+      ),
+    )
+    .toBe(true)
+  const switchLabel = english ? '语言 / English' : 'Language / 中文'
+  if ((await call(request, 'ui', { op: 'inspect' })).labels.includes(switchLabel))
+    await call(request, 'ui', { op: 'click', text: switchLabel })
+  const unpair = english ? 'Unpair' : '解除配对'
+  const confirm = english ? 'Confirm unpair' : '确认解除'
+  const refresh = english ? 'New pairing code' : '刷新配对码'
+  await expect
+    .poll(async () =>
+      (await call(request, 'ui', { op: 'inspect' })).labels.some((label) =>
+        [unpair, refresh].includes(label),
       ),
     )
     .toBe(true)
   let state = await call(request, 'ui', { op: 'inspect' })
   if (state.paired) {
-    await call(request, 'ui', { op: 'click', text: '解除配对' })
+    await call(request, 'ui', { op: 'click', text: unpair })
     await expect
       .poll(async () => (await call(request, 'ui', { op: 'inspect' })).labels)
-      .toContain('确认解除')
-    await call(request, 'ui', { op: 'click', text: '确认解除' })
+      .toContain(confirm)
+    await call(request, 'ui', { op: 'click', text: confirm })
   }
   await expect.poll(async () => (await call(request, 'ui', { op: 'inspect' })).paired).toBe(false)
   await expect
@@ -56,6 +73,75 @@ test.beforeEach(async ({ page, request }) => {
 test.afterEach(async ({ page }) => {
   expect(page.errors).toEqual([])
 })
+
+test(
+  'English defaults and independent language preferences survive reloads',
+  { tag: '@english' },
+  async ({ page, request }) => {
+    await page.goto('/debug/')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.locator('h1')).toHaveText('Glasses and phone')
+    await page.locator('#language').click()
+    await page.reload()
+    await expect(page.locator('h1')).toHaveText('眼镜与手机联调')
+    await expect(page.frameLocator('iframe').locator('.page-title')).toHaveText('Pair your glasses')
+    await expect(page.locator('#pages option').last()).toHaveText('设备配对')
+    await page.locator('#language').click()
+    await expect(page.locator('h1')).toHaveText('Glasses and phone')
+    await page.goto('/')
+    await expect(button(page, 'Find device')).toBeVisible()
+    await button(page, '中文').click()
+    await page.reload()
+    await expect(button(page, '查找设备')).toBeVisible()
+    await button(page, 'English').click()
+    await button(page, 'Find device').click()
+    const ui = await call(request, 'ui', { op: 'inspect' })
+    expect(ui.labels).toContain('Pair device')
+    const code = ui.labels.find((label) => /^\d{6}$/.test(label))
+    await page.locator('uni-input[aria-label="Pairing code"] input').fill(code)
+    await button(page, 'Confirm pairing').click()
+    await button(page, 'Go to home').click()
+    await expect(page.locator('.device-hero')).toBeVisible()
+    for (const name of [
+      'home',
+      'features',
+      'store',
+      'files',
+      'transfers',
+      'compose',
+      'device',
+      'control',
+      'me',
+    ]) {
+      await page.goto('/#/pages/' + name + '/index')
+      await expect(page.locator('.page-title')).toBeVisible()
+      await expect(page.locator('.page-title')).not.toHaveText(/[一-鿿]/)
+      if (name === 'files') {
+        await button(page, 'All folders').click()
+        await button(page, 'Inbox').click()
+        await expect(page.locator('.file-toolbar')).toContainText('Inbox')
+      }
+      await expect(page.locator('.app-shell')).not.toContainText(
+        name === 'me' ? /[一-鿿]{3}/ : /[一-鿿]/,
+      )
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        390,
+      )
+    }
+    await button(page, '中文').click()
+    await expect(page.locator('.page-title')).toHaveText('我的')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
+    await expect(page.locator('.top-line')).toContainText('手机伴侣')
+    await page.reload()
+    await expect(page.locator('.page-title')).toHaveText('我的')
+    await button(page, 'English').click()
+    await expect(page.locator('.page-title')).toHaveText('Me')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await page.reload()
+    await expect(page.locator('.page-title')).toHaveText('Me')
+    expect((await call(request, 'ui', { op: 'inspect' })).paired).toBe(true)
+  },
+)
 
 test('phone imports real bytes, uploads with pause/resume, then renames and deletes the host file', async ({
   page,
@@ -106,6 +192,9 @@ test('LVGL edits a note; phone downloads it and exports identical content', asyn
   await expect
     .poll(async () => (await call(request, 'ui', { op: 'inspect' })).labels.join('\n'))
     .toContain('note.txt')
+  await expect
+    .poll(async () => (await call(request, 'ui', { op: 'inspect' })).labels)
+    .toContain('准备就绪')
   await call(request, 'ui', { op: 'click', text: '编辑' })
   await call(request, 'ui', { op: 'edit', text })
   await call(request, 'ui', { op: 'click', text: '完成' })

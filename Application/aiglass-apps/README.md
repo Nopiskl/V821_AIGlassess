@@ -1,15 +1,14 @@
-# AIGlass Applications
+# AIGlass applications
 
-JL 主控、V821 不显示模式下使用的 Linux 应用及 AGLink 通信库，包含 normal、拍照、录音、下载、OTA、录像和直播。
-常电 LVGL 模式使用独立的本地 MPP 后端，见[运行模式](../../docs/architecture/runtime-modes.md)。
-V821 端消息与时序见[AGLink 协议](integration/AGLINK_PROTOCOL.md)。本仓库不包含 JL 端协议实现。
+**English** · [中文](README_CN.md)
 
-## 构建
+These Linux programs and the AGLink library run with JL in control and the V821 display off. They cover normal operation, photos, audio recording, downloads, OTA, video and live streaming. The always-on UI uses a separate local MPP backend. See [runtime modes](../../docs/architecture/runtime-modes.md) and the [V821 AGLink protocol](integration/AGLINK_PROTOCOL.md). Integrators supply the matching JL implementation.
 
-依赖完整的 Tina V821 BSP、RISC-V musl 工具链和 BSP 开发库。BSP 路径应不含空格；
-仓库内的 `SDK/TinaLinux 5.0` 为板级补丁目录。
+## Build
 
-在仓库根目录执行，默认板型为 `aiglass_fastboot`：
+Use a full Tina V821 BSP, RISC-V musl toolchain and BSP development libraries. Choose a BSP path without spaces. `SDK/TinaLinux 5.0` contains board patches.
+
+Run these commands from the repository root. The default board here is `aiglass_fastboot`.
 
 ```bash
 export AIGLASS_BSP_ROOT=/path/to/tina-v821-release
@@ -19,50 +18,43 @@ make -C Application all
 make -C Application package
 ```
 
-单独编译应用时，将 `all` 替换为 `normal`、`photo`、`audio`、`download`、`ota`、
-`video` 或 `livestream`。
+Replace `all` with `normal`, `photo`, `audio`, `download`, `ota`, `video` or `livestream` for one program.
 
-`media` 目标生成可选的受控媒体 C 接口 `libaiglass_media.a`，供自定义受控宿主使用。
-接口与控制端边界见[受控媒体接口](integration/CONTROLLED_MEDIA.md)。`all` 同时生成该开发库；
-常电 LVGL 使用独立的 `Application/mpp-media`，不链接此库。
+The `media` target builds the optional [controlled media C API](integration/CONTROLLED_MEDIA.md), `libaiglass_media.a`, for custom hosts. `all` includes it. Always-on LVGL links `Application/mpp-media` separately.
 
-首次准备 BSP 依赖使用 `make -C Application bsp-prepare`。该目标会执行 `lunch`
-并更新 BSP 配置；已选择对应板型时使用 `make -C Application bsp-deps`。
+For initial dependencies run `make -C Application bsp-prepare`. It calls `lunch` and updates BSP configuration. If you already selected the board, use `make -C Application bsp-deps`.
 
-## 配置
+## Configuration
 
-复制 `config.mk.example` 为 `local.mk` 可保存本机配置，常用变量如下：
+Copy `config.mk.example` to `local.mk` to keep machine-specific settings.
 
-| 变量 | 用途 |
+| Variable | Purpose |
 | --- | --- |
-| `AIGLASS_BSP_ROOT` | 完整 BSP 路径 |
-| `AIGLASS_BOARD` | 目标板型 |
-| `AIGLASS_JOBS` | 并行编译数 |
-| `AIGLASS_BUILD_DIR` | 编译目录 |
-| `AIGLASS_OUTPUT_DIR` | 产物目录 |
-| `AIGLASS_STRIP_OUTPUT` | 设为 `0` 保留调试符号 |
+| `AIGLASS_LANG` | Build and release messages. Choose `en` (default) or `zh` for Chinese. |
+| `AIGLASS_BSP_ROOT` | Full BSP path |
+| `AIGLASS_BOARD` | Target board |
+| `AIGLASS_JOBS` | Parallel build jobs |
+| `AIGLASS_BUILD_DIR` | Build directory |
+| `AIGLASS_OUTPUT_DIR` | Output directory |
+| `AIGLASS_STRIP_OUTPUT` | Set to `0` to retain debug symbols |
 
-直接在本目录执行 `make` 时，默认板型为 `aiglass`，BSP 路径默认为上级目录。
-普通 `aiglass` 配置需启用 `ai-glass` 和 RT Media。切换板型前执行 `distclean`，
-或使用独立的编译及产物目录。
+Running `make` directly here defaults to board `aiglass` and the parent directory as the BSP root. Enable `ai-glass` and RT Media for that board. Run `distclean` before switching boards or keep separate build and output trees.
 
-## 产物
+## Outputs
 
-以下路径相对于本目录：
+Paths are relative to this directory.
 
-| 路径 | 内容 |
+| Path | Contents |
 | --- | --- |
-| `build/` | 编译副本、开发头文件和库 |
-| `output/rootfs/` | `bin/ai_glass_*`、`lib/libaglink.so`、`etc/media/*.sh` |
-| `output/dev/` | `ag_media.h`、`libaiglass_media.a` 和 BSP 链接参数，供受控模式自定义宿主使用 |
-| `output/aiglass-apps-v821-<board>.tar.gz` | rootfs overlay |
-| `dist/aiglass-apps-<version>.tar.gz` | 源码发布包及配套 SHA-256 文件 |
+| `build/` | Build copies, headers and libraries |
+| `output/rootfs/` | `bin/ai_glass_*`, `lib/libaglink.so` and `etc/media/*.sh` |
+| `output/dev/` | `ag_media.h`, `libaiglass_media.a` and BSP linker flags for custom controlled hosts |
+| `output/aiglass-apps-v821-<board>.tar.gz` | Rootfs overlay |
+| `dist/aiglass-apps-<version>.tar.gz` | Source release with companion SHA-256 file |
 
-rootfs overlay 的无线、MPP 和 RT Media 运行库由 BSP 提供。
-`etc/media/v821-mode.sh` 提供角色/应用选择入口；固件启动服务须显式传入角色与已解析的模式，
-板级启动服务和 JL 端协议由对应固件集成。
+The BSP supplies wireless, MPP and RT Media runtime libraries. Board startup must pass the role and decoded mode to `etc/media/v821-mode.sh`. The corresponding firmware supplies startup integration and the JL implementation.
 
-## 安装与发布
+## Installation and release
 
 ```bash
 make -C Application install DESTDIR=/path/to/rootfs
@@ -70,14 +62,11 @@ make -C Application release
 make -C Application clean
 ```
 
-`install` 复用现有产物，源码变更后需先编译。固件集成时，在 BSP 生成 rootfs 后、
-打包镜像前安装。源码包版本默认读取 `VERSION`，可通过 `AIGLASS_RELEASE_VERSION`
-覆盖。
+`install` reuses existing outputs. Rebuild after source changes, then install after the BSP generates its rootfs and before image packaging. The release reads `VERSION` unless overridden by `AIGLASS_RELEASE_VERSION`.
 
-`clean` 删除编译目录，`distclean` 同时删除产物目录，`release-clean` 删除源码包。
-完整命令见 `make -C Application help`。
+`clean` removes the build tree. `distclean` also removes output. `release-clean` removes source packages. See `make -C Application help` for all commands.
 
-## 相关文档
+## References
 
-- [组件与依赖](MANIFEST.md)
-- [BSP 集成](integration/BSP_DEPENDENCIES.md)
+- [Components and dependencies](MANIFEST.md)
+- [BSP integration](integration/BSP_DEPENDENCIES.md)

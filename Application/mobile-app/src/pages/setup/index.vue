@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from '../../services/i18n.js'
 import { ref } from 'vue'
 import AppShell from '../../components/AppShell.vue'
 import AppIcon from '../../components/AppIcon.vue'
@@ -43,10 +44,13 @@ const reconnect = () =>
   })
 </script>
 <template>
-  <AppShell title="连接你的眼镜" subtitle="核对设备，在眼镜与手机之间建立连接。">
+  <AppShell
+    :title="tr('Pair your glasses')"
+    :subtitle="tr('Check the device ID to connect your phone.')"
+  >
     <view class="setup-steps">
       <view
-        v-for="(label, i) in ['发现设备', '核对配对码', '连接完成']"
+        v-for="(label, i) in [tr('Find'), tr('Enter code'), tr('Paired')]"
         :key="label"
         class="setup-step"
         :class="{ current: stage === i, complete: stage > i }"
@@ -56,19 +60,23 @@ const reconnect = () =>
       </view>
     </view>
     <view class="setup-art">
-      <image src="/static/glasses-product.png" mode="aspectFit" alt="智能眼镜正面示意图" />
-      <text class="art-caption">V821 AI GLASSES</text>
+      <image
+        src="/static/glasses-product.png"
+        mode="aspectFit"
+        :alt="tr('Front view of the glasses')"
+      />
+      <text class="art-caption">{{ tr('V821 AI GLASSES') }}</text>
     </view>
     <template v-if="stage === 0">
-      <text class="setup-title">先在眼镜端打开设备配对</text>
+      <text class="setup-title">{{ tr('Open Pair device on your glasses') }}</text>
       <text class="setup-description">
-        首次启动时，LVGL 会显示配对码。
+        {{ tr('LVGL shows a code on first use.') }}
         <br />
-        查找设备后，在手机上输入这组数字。
+        {{ tr('Find the device and enter that code here.') }}
       </text>
       <button class="primary wide" :disabled="busy" @click="discover">
         <AppIcon name="search" color="#fff" :size="19" />
-        {{ busy ? '正在查找…' : '查找设备' }}
+        {{ busy ? tr('Searching…') : tr('Find device') }}
       </button>
       <button
         v-if="device.hasBinding()"
@@ -77,23 +85,29 @@ const reconnect = () =>
         :disabled="busy"
         @click="reconnect"
       >
-        恢复连接
+        {{ tr('Restore connection') }}
       </button>
-      <text class="setup-help">当前连接 Linux 主机上运行的 LVGL，设备端配网暂未接入。</text>
+      <text class="setup-help">
+        {{ tr('Connects to LVGL on the Linux host. Wi-Fi setup is unavailable.') }}
+      </text>
     </template>
     <template v-else-if="stage === 1">
       <view class="card">
         <view class="row">
           <view class="tile-icon"><AppIcon name="glasses" color="#667eea" /></view>
           <view class="grow">
-            <text class="row-title">{{ candidate.name }}</text>
-            <text class="row-subtitle">设备标识 {{ candidate.id.slice(0, 8) }}</text>
+            <text class="row-title">{{ tr(candidate.name) }}</text>
+            <text class="row-subtitle">{{ tr('Device ID') }} {{ candidate.id.slice(0, 8) }}</text>
           </view>
         </view>
         <text v-if="candidate.paired" class="connection-hint">
-          此设备已绑定。使用本浏览器的“恢复连接”，或先在 LVGL 的“设备配对”页面解除原绑定。
+          {{
+            tr(
+              'Already paired. Reconnect in the original browser or unpair from Pair device in LVGL first.',
+            )
+          }}
         </text>
-        <text class="field-label">眼镜屏幕上的配对码</text>
+        <text class="field-label">{{ tr('Code on the glasses display') }}</text>
         <view class="field">
           <input
             v-model="code"
@@ -101,19 +115,23 @@ const reconnect = () =>
             type="text"
             inputmode="numeric"
             maxlength="6"
-            placeholder="输入 6 位数字"
-            aria-label="配对码"
+            :placeholder="tr('Enter 6 digits')"
+            :aria-label="tr('Pairing code')"
             :disabled="busy"
           />
         </view>
         <text class="connection-hint">
-          设备标识应与 LVGL 屏幕一致。配对成功后，下次打开会自动恢复连接。
+          {{
+            tr('Match the device ID on your glasses. This browser will reconnect automatically.')
+          }}
         </text>
       </view>
       <view class="button-row">
-        <button class="secondary" :disabled="busy" @click="previousStep">上一步</button>
+        <button class="secondary" :disabled="busy" @click="previousStep">
+          {{ tr('Previous') }}
+        </button>
         <button class="primary" :disabled="busy" @click="pair">
-          {{ busy ? '正在配对…' : '确认配对' }}
+          {{ busy ? tr('Pairing…') : tr('Confirm pairing') }}
         </button>
       </view>
       <button
@@ -123,25 +141,25 @@ const reconnect = () =>
         :disabled="busy"
         @click="reconnect"
       >
-        恢复连接
+        {{ tr('Restore connection') }}
       </button>
     </template>
     <template v-else>
       <view class="card paired-card">
         <AppIcon name="check" color="#667eea" :size="32" />
-        <text class="setup-title">配对完成</text>
+        <text class="setup-title">{{ tr('Pairing complete') }}</text>
         <text class="setup-description">
-          {{ state.device?.name }}
+          {{ tr(state.device?.name) }}
           <br />
-          可以开始管理文件、同步笔记和发送消息。
+          {{ tr('You can now manage files, sync notes and send messages.') }}
         </text>
       </view>
       <button class="primary wide" style="margin-top: 24px" @click="tab('home')">
-        进入主页面
+        {{ tr('Go to home') }}
         <AppIcon name="arrow" color="#fff" :size="18" />
       </button>
     </template>
-    <text v-if="problem" class="form-error" role="alert">{{ problem }}</text>
+    <text v-if="problem" class="form-error" role="alert">{{ tr(problem) }}</text>
   </AppShell>
 </template>
 <style scoped>

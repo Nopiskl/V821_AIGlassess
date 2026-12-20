@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from '../../services/i18n.js'
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import AppShell from '../../components/AppShell.vue'
@@ -10,44 +11,94 @@ const kind = ref('note'),
   problem = ref('')
 const types = {
   note: {
-    title: '笔记同步',
-    subtitle: '写在手机上，留在视线里。',
+    get title() {
+      return tr('Sync notes')
+    },
+    get subtitle() {
+      return tr('Write on your phone and read on your glasses.')
+    },
     icon: 'note',
-    hint: '记下一个灵感、一份清单或一段文字…',
-    button: '同步到眼镜笔记',
-    description: '同步后在眼镜笔记目录中生成文本文件。',
+    get hint() {
+      return tr('Write an idea, a list or a quick note…')
+    },
+    get button() {
+      return tr('Sync to Notes')
+    },
+    get description() {
+      return tr('Creates a text file in Notes on your glasses.')
+    },
   },
   notify: {
-    title: '消息投送',
-    subtitle: '把一条提醒，送到眼前。',
+    get title() {
+      return tr('Send message')
+    },
+    get subtitle() {
+      return tr('Send yourself a reminder.')
+    },
     icon: 'message',
-    hint: '输入需要提醒自己的内容…',
-    button: '发送提醒',
-    description: '文字发送到眼镜并显示在消息区，不读取手机系统通知。',
+    get hint() {
+      return tr('Type your reminder…')
+    },
+    get button() {
+      return tr('Send reminder')
+    },
+    get description() {
+      return tr('Shows your message on the glasses without reading phone notifications.')
+    },
   },
   chat: {
-    title: 'AI 对话草稿',
-    subtitle: '想问的，就从这里开始。',
+    get title() {
+      return tr('AI chat draft')
+    },
+    get subtitle() {
+      return tr('Start with a question.')
+    },
     icon: 'spark',
-    hint: '写下想向眼镜 AI 提出的问题…',
-    button: '发送对话草稿',
-    description: '草稿发送到 LVGL 对话页，由眼镜端确认发送。',
+    get hint() {
+      return tr('Ask the glasses assistant a question…')
+    },
+    get button() {
+      return tr('Send chat draft')
+    },
+    get description() {
+      return tr('Review the draft in AI Chat on your glasses and tap Send.')
+    },
   },
   translate: {
-    title: '翻译草稿',
-    subtitle: '换一种语言，看同一个世界。',
+    get title() {
+      return tr('Translation draft')
+    },
+    get subtitle() {
+      return tr('Prepare text for translation.')
+    },
     icon: 'translate',
-    hint: '输入希望翻译的内容…',
-    button: '发送翻译草稿',
-    description: '草稿发送到 LVGL 翻译页，由眼镜端确认发送。',
+    get hint() {
+      return tr('Enter text to translate…')
+    },
+    get button() {
+      return tr('Send translation draft')
+    },
+    get description() {
+      return tr('Review the draft in Translate on your glasses and tap Send.')
+    },
   },
   navigate: {
-    title: '导航卡片',
-    subtitle: '下一程，清晰一点。',
+    get title() {
+      return tr('Directions')
+    },
+    get subtitle() {
+      return tr('Send directions for your next turn.')
+    },
     icon: 'compass',
-    hint: '例如：前方 200 米右转，进入海滨路。',
-    button: '发送路线文字',
-    description: '只投送编辑好的路线文字，不调用地图、定位或路线规划。',
+    get hint() {
+      return tr('In 200 m, turn right onto Beach Road.')
+    },
+    get button() {
+      return tr('Send directions')
+    },
+    get description() {
+      return tr('Sends text only. Maps, location and route planning are unavailable.')
+    },
   },
 }
 const config = computed(() => types[kind.value])
@@ -57,7 +108,7 @@ async function send() {
   problem.value = ''
   try {
     await device.send(kind.value, content.value)
-    toast('LVGL 已接收')
+    toast(tr('Received by LVGL'))
     content.value = ''
   } catch (e) {
     problem.value = e.message
@@ -68,8 +119,10 @@ onLoad((options) => {
   if (options.preset === 'travel')
     content.value =
       kind.value === 'translate'
-        ? '你好，请问去海边的步道怎么走？'
-        : '周末出行清单\n\n眼镜与充电线\n水杯与防晒\n一双适合散步的鞋\n\n留一点时间，看看沿途的风景。'
+        ? tr('How do I get to the coastal trail?')
+        : tr(
+            'Weekend checklist\n\nGlasses and charging cable\nWater bottle and sunscreen\nWalking shoes\n\nLeave a little time to enjoy the view.',
+          )
 })
 </script>
 <template>
@@ -78,16 +131,18 @@ onLoad((options) => {
       <view class="row between">
         <view class="row" style="gap: 6px">
           <AppIcon :name="config.icon" color="#b9cbf7" :size="15" />
-          <text>眼镜内容预览</text>
+          <text>{{ tr('Glasses preview') }}</text>
         </view>
         <text>LVGL</text>
       </view>
-      <text class="preview-content">{{ content || '你的文字，将显示在这里。' }}</text>
+      <text class="preview-content">{{ content || tr('Your text will appear here.') }}</text>
       <view class="preview-rule" />
     </view>
     <view class="section-heading">
-      <text class="section-title">编辑内容</text>
-      <text :class="['small', bytes > 2047 ? 'over-limit' : 'muted']">{{ bytes }} / 2047 字节</text>
+      <text class="section-title">{{ tr('Edit text') }}</text>
+      <text :class="['small', bytes > 2047 ? 'over-limit' : 'muted']">
+        {{ bytes }} {{ tr('/ 2047 bytes') }}
+      </text>
     </view>
     <view class="card compose-card">
       <textarea
@@ -96,14 +151,16 @@ onLoad((options) => {
         class="compose-input"
         :placeholder="config.hint"
         :maxlength="2047"
-        aria-label="发送内容"
+        :aria-label="tr('Message text')"
       />
       <view class="row between">
-        <text class="small muted">纯文本</text>
-        <button class="text-button" :disabled="!content" @click="content = ''">清空</button>
+        <text class="small muted">{{ tr('Plain text') }}</text>
+        <button class="text-button" :disabled="!content" @click="content = ''">
+          {{ tr('Clear') }}
+        </button>
       </view>
     </view>
-    <text v-if="problem" class="form-error" role="alert">{{ problem }}</text>
+    <text v-if="problem" class="form-error" role="alert">{{ tr(problem) }}</text>
     <button
       class="primary wide"
       style="margin-top: 20px"
@@ -115,11 +172,13 @@ onLoad((options) => {
     </button>
     <view class="notice" style="margin-top: 18px">{{ config.description }}</view>
     <view v-if="recent.length">
-      <view class="section-heading"><text class="section-title">最近发送</text></view>
+      <view class="section-heading">
+        <text class="section-title">{{ tr('Recently sent') }}</text>
+      </view>
       <view class="card recent-messages">
         <view v-for="message in recent" :key="message.id" class="message-record">
           <text>{{ message.text }}</text>
-          <text>{{ message.date }} · LVGL 已接收</text>
+          <text>{{ message.date }} {{ tr('· Received by LVGL') }}</text>
         </view>
       </view>
     </view>

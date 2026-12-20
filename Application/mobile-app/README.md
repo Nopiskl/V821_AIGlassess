@@ -1,12 +1,14 @@
-# V821 · 视界
+# V821 phone companion
 
-基于 uni-app、Vue 3 和 Vite 的独立手机伴侣，构建目标为 H5。
-提供首次设备配对、主页面、功能、商店和我的页面。手机端通过 HTTP 桥接连接实际运行的
-LVGL 进程，文件写入运行目录，文字投送至服务消息队列。
+**English** · [中文](README_CN.md)
 
-## 启动与连接
+This standalone uni-app, Vue 3 and Vite project builds for H5. It includes first pairing, Home, Features, Store and Me. An HTTP bridge connects the phone to a running LVGL process. Files reach the runtime directory and messages enter the service queue.
 
-在仓库根目录执行，需要 Node.js 20+、Python 3.10+ 和主机构建依赖：
+English is the default. Tap **中文** at the top during pairing, or open **Me → Language** after pairing. The browser saves `v821-companion.language`. Changing languages preserves messages, nicknames and filenames.
+
+## Start and connect
+
+From the repository root, use Node.js 20+, Python 3.10+ and the host build dependencies.
 
 ```bash
 export PATH="$PWD/.host-debug/tools/node/bin:$PATH"
@@ -15,94 +17,77 @@ python3 Application/host-debug/host.py build
 python3 Application/host-debug/host.py run
 ```
 
-VS Code Remote SSH 转发 **8787**，打开 `http://localhost:8787/debug/`，左侧为实际 LVGL
-640 × 480 横屏画面，右侧为手机页面；`http://localhost:8787/` 可单独打开手机端。
+Forward **8787** in VS Code Remote SSH. Open `http://localhost:8787/debug/` for the 640 × 480 LVGL display alongside H5, or `http://localhost:8787/` for H5 alone.
 
-1. 首次启动，LVGL 显示设备标识和六位配对码。
-2. 手机选择“查找设备”，核对标识，输入屏幕上的配对码。
-3. 配对成功后进入主页面；后续刷新或重启自动恢复连接。
-4. 更换浏览器时，先在 LVGL“手机互联 → 设备配对”解除旧绑定，再输入新配对码。
+1. Read the device ID and six-digit code on the LVGL screen.
+2. Choose **Find device**, compare IDs and enter the code.
+3. Open Home after pairing. Refreshes and restarts restore the connection.
+4. To switch browsers, unpair from **Phone → Pair device** in LVGL and use the new code.
 
-配对由共用的 C 服务完成。手机保存设备标识与凭据，业务请求通过服务验证后执行；连接失败
-显示离线并保留绑定。配对流程仅完成应用授权，不包含 Wi-Fi 配网、蓝牙发现或 JL 通信。
+The shared C service performs pairing. The phone stores the device ID and credential. The service authenticates application requests. Failed connections show offline and retain the binding. This authorizes the app independently of Wi-Fi provisioning, Bluetooth discovery and JL communication.
 
-完整构建、运行目录与调试说明见 [host-debug](../host-debug/README.md)，配对、协议、传输和
-存储设计见 [模拟器架构](../../docs/architecture/host-simulator.md)。只修改手机界面时，
-可在主机服务运行期间执行：
+See [host-debug](../host-debug/README.md) for setup and runtime paths and [simulator architecture](../../docs/architecture/host-simulator.md) for pairing, protocol, transfers and storage. For phone UI work, leave the host running and use these commands as needed.
 
 ```bash
 cd Application/mobile-app
 npm ci
-npm run dev:h5       # 5173；/api/host 代理至 8787
+npm run dev:h5       # Port 5173, /api/host proxies to 8787
 npm run build:h5     # dist/build/h5
-npm run preview     # 4173；同样需要 8787 的 LVGL 服务
+npm run preview      # Port 4173, also requires the LVGL service on 8787
 ```
 
-项目采用 hash 路由。独立部署静态 H5 还需要对应的协议网关；浏览器不直接访问 Unix socket。
-小程序和原生 App 不在构建目标中；其他 WebView 的兼容性未验证。
+The application uses hash routing. A standalone static H5 deployment also needs a protocol gateway because the browser cannot access Unix sockets directly. H5 is the current build target.
 
-## 功能与边界
+## Features and limits
 
-| 功能 | 行为与限制 |
+| Feature | Behavior |
 | --- | --- |
-| 设备连接 | 六位码首次配对、自动重连、手动断开/重连、解除绑定；同时支持一个绑定 |
-| 文件管理 | 列出实际 inbox/media/notes，预览文本/图片、改名、批量删除；每目录最多 32 项 |
-| 双向传输 | 实际文件按 4096 字节分块传输，暂停/继续、取消、失败重试、刷新后恢复，不覆盖同名文件 |
-| 笔记同步 | 手机创建 notes 文件；LVGL 编辑的笔记可在手机读取、下载与导出 |
-| 消息投送 | 内容进入 LVGL 手机页和底部消息区；预览图下方保留完整文字与换行 |
-| AI / 翻译草稿 | 投送至相应 LVGL 页面，等待用户在眼镜端确认；服务地址需另行配置 |
-| 导航卡片 | 发送路线文字，速度和里程字段置零；不提供定位或路线规划 |
-| 媒体遥控 | 相机、录音、录像依赖设备端，主机不支持，按钮禁用 |
-| 商店 | 本地工具和模板目录、搜索、收藏、应用手机主题；不提供付款、安装或固件升级 |
-| 我的 | 本地昵称、深浅主题、紧凑列表、传输完成提醒、收藏及记录清理 |
+| Connection | One binding, six-digit pairing, automatic reconnect, manual disconnect, reconnect and unpair |
+| Files | List actual inbox/media/notes, preview text and images, rename and bulk delete. Up to 32 entries per directory |
+| Transfers | Bidirectional 4,096-byte chunks, pause, resume, cancel, retry and recovery after refresh. Existing names are protected |
+| Notes | Phone creates notes. Read, download and export LVGL edits |
+| Messages | Phone page and persistent footer in LVGL. Full text with line breaks below the preview |
+| AI and translation drafts | User confirms on the glasses before sending. Configure the service separately |
+| Navigation | Sends route text with zero speed and distance. No positioning or route planning |
+| Media control | Photo, audio and video require hardware. Host buttons are disabled |
+| Store | Local tools, templates, search, favorites and phone themes. No payment, installation or firmware update |
+| Me | Language, nickname, light/dark theme, compact lists, completion alerts, favorites and history cleanup |
 
-协议见 [LVGL 手机通信协议 v2](../lvgl-home/README.md#手机通信协议-v2)。`notify/input` 的成功响应
-表示已进入服务队列，UI 异步更新，不代表 AI 请求完成。文件上限 32 MiB，文件名最多 120 个
-UTF-8 字节，普通文字最多 2047 字节，导航文字最多 255 字节。
+See [phone protocol v2](../lvgl-home/README.md#phone-protocol-v2). Successful `notify/input` replies acknowledge enqueueing. The UI updates asynchronously, and AI processing is separate. Limits are 32 MiB per file, 120 UTF-8 bytes per name, 2,047 bytes for regular text and 255 bytes for navigation.
 
-解绑会取消未完成任务并保留文件。断开连接或刷新页面会暂停任务，可随后继续；失败重试从头开始。
-协议不提供源文件快照或多客户端同名上传仲裁，传输过程中须保持源文件不变。
+Unpairing cancels unfinished tasks and keeps files. Disconnecting or refreshing pauses tasks for later resumption. Failed transfers retry from the beginning. Keep the source unchanged and avoid concurrent same-name uploads. The protocol has no source snapshots or multi-client upload arbitration.
 
-## 结构与数据
+## Structure and storage
 
 ```text
 src/
-  pages/               四个主页、配对、文件、遥控、内容同步、设备管理
-  components/          页面容器、底栏、弹层、图标与文件缩略图
+  pages/               Main tabs, pairing, files, control, content and device management
+  components/          Shell, tabs, sheets, icons and file thumbnails
   services/
-    device.js          单一设备服务、响应式状态与路由保护
-    host-device.js     配对凭据、实际协议调用、文件传输与状态轮询
-    limits.js          共用文件大小上限
-    blob-store.js      IndexedDB 文件保存与导出
-    catalog.js         本地商店内容
-  static/              眼镜产品示意图和图标素材
-  styles/theme.css     全局样式及深浅主题
+    i18n.js, zh.json   Language preference and Chinese translations of English strings
+    device.js          Shared device service, reactive state and route guards
+    host-device.js     Pairing, protocol calls, file transfers and polling
+    limits.js          Shared file size limit
+    blob-store.js      IndexedDB persistence and export
+    catalog.js         Local store catalog
+  static/              Product illustration and icons
+  styles/theme.css     Global styles and light/dark themes
 ```
 
-配对凭据、文件元数据和设置保存在 `v821-companion.host.v1`；手机文件内容保存在
-`v821-companion-files` IndexedDB。仅显式传输时发送文件到已配对服务，不包含账号或云同步。
-旧版模拟器存储与上述命名空间独立，不读取、迁移或自动删除。清理浏览器站点数据会删除手机
-本地内容，LVGL 工作目录中的文件保持不变；凭据丢失后需在 LVGL 解除旧绑定再配对。
+`v821-companion.host.v1` stores binding, file metadata and preferences. IndexedDB `v821-companion-files` stores phone file contents. Only explicit transfers send files to the paired service. There is no account or cloud sync. Legacy simulator storage stays separate and untouched. Clearing site data deletes browser-local content and leaves LVGL files intact. If the credential is lost, unpair in LVGL before pairing again.
 
-## 测试
+## Tests
 
-构建后，在仓库根目录运行 `python3 Application/host-debug/tests/run.py`，覆盖原生 LVGL 与
-手机浏览器联调；`npm test` 调用同一测试入口。浏览器用例包含真实文件内容比对、笔记编辑、
-消息投送、首次配对、重连、解除绑定、失败重试和预览图下方消息排版。
-报告、截图、浏览器依赖和测试数据均保存在工作区 `.host-debug` 下。
+After building, run `python3 Application/host-debug/tests/run.py` from the root or `npm test` here. Native and browser tests cover language persistence, real file contents, note editing, messaging, pairing, reconnect, revocation, retry and message layout. Reports, screenshots, browser dependencies and test data live under `.host-debug`.
 
-[主页面](docs/screenshots/home.png) · [功能](docs/screenshots/features.png) ·
-[商店](docs/screenshots/store.png) · [我的](docs/screenshots/me.png) ·
-[首次连接](docs/screenshots/welcome.png) · [输入配对码](docs/screenshots/setup.png)
+[Home](docs/screenshots/en/home.png) · [Features](docs/screenshots/en/features.png) ·
+[Store](docs/screenshots/en/store.png) · [Me](docs/screenshots/en/me.png) ·
+[Welcome](docs/screenshots/en/welcome.png) · [Pairing code](docs/screenshots/en/setup.png)
 
-## 视觉与素材
+## Design and assets
 
-配色、卡片及深浅主题参考 [AICERT_APP](https://github.com/Nopiskl/AICERT_APP)。
-设备展示、导航和文件布局独立实现，应用不依赖该项目的登录或 Supabase 服务。
-[硬件参考项目的“配套安卓软件”](https://oshwhub.com/sgsax/project_tiqnqiyt) 用于理解设备管理与
-文件传输流程。眼镜图为生成的产品示意图，保持原始比例；见[素材说明](docs/ASSETS.md)。
+Colors, cards and themes draw on [AICERT_APP](https://github.com/Nopiskl/AICERT_APP). Device presentation, navigation and files are independent of its login and Supabase services. The companion Android software in the [hardware reference](https://oshwhub.com/sgsax/project_tiqnqiyt) informed device and transfer workflows. The generated glasses illustration keeps its original aspect ratio. See [assets](docs/ASSETS.md).
 
-## 构建依赖
+## Build dependencies
 
-工程采用 [uni-app CLI](https://uniapp.dcloud.net.cn/quickstart.html)，依赖由 `package-lock.json` 固定。
-Node.js 22 下 uni-app CLI 的循环依赖提示属于已知构建日志，构建结果以命令退出状态为准。
+The [uni-app CLI](https://uniapp.dcloud.net.cn/quickstart.html) dependencies are pinned in `package-lock.json`. Node.js 22 may report a known circular dependency warning from the CLI. Check the command exit status.

@@ -1,63 +1,92 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>V821 · LVGL 联调</title>
+    <title data-zh="V821 · LVGL 联调">V821 · LVGL debug</title>
     <link rel="stylesheet" href="/debug/style.css" />
     <script src="/debug/app.js" defer></script>
   </head>
   <body>
     <header>
       <div>
-        <span class="eyebrow">V821 / DEVELOPMENT</span>
-        <h1>眼镜与手机联调</h1>
+        <span class="eyebrow" data-zh="V821 / 开发调试">V821 / DEVELOPMENT</span>
+        <h1 data-zh="眼镜与手机联调">Glasses and phone</h1>
       </div>
-      <p>640 × 480 横屏 · 同一套 LVGL 页面与业务代码</p>
+      <p data-zh="640 × 480 横屏 · 同一套 LVGL 页面与业务代码">
+        640 × 480 landscape · Shared LVGL screens and services
+      </p>
+      <button type="button" id="language" data-zh="English">中文</button>
     </header>
     <main>
       <section class="panel glasses">
         <div class="panel-heading">
           <h2 id="resolution">LVGL · 640 × 480</h2>
-          <span id="connection">连接中</span>
+          <span id="connection" data-zh="连接中">Connecting</span>
         </div>
         <div class="display">
-          <img id="screen" alt="LVGL 实时画面" tabindex="0" width="640" height="480" />
+          <img
+            id="screen"
+            alt="Live LVGL display"
+            data-zh-alt="LVGL 实时画面"
+            tabindex="0"
+            width="640"
+            height="480"
+          />
         </div>
-        <section class="phone-message" aria-label="手机消息" aria-live="polite">
+        <section
+          class="phone-message"
+          aria-label="Phone messages"
+          data-zh-aria-label="手机消息"
+          aria-live="polite"
+        >
           <div class="message-heading">
-            <h3>手机消息</h3>
-            <span id="message-state">等待发送</span>
+            <h3 data-zh="手机消息">Phone messages</h3>
+            <span id="message-state" data-zh="等待发送">Waiting for a message</span>
           </div>
-          <p id="phone-message">配对后，在手机端“功能 → 消息投送”发送文字。</p>
+          <p id="phone-message" data-zh="配对后，在手机端“功能 → 消息投送”发送文字。">
+            After pairing, go to Features → Send message on your phone.
+          </p>
         </section>
         <div class="controls">
           <div class="control-heading">
-            <label for="pages">页面</label
+            <label for="pages" data-zh="页面">Page</label
             ><select id="pages"></select>
           </div>
-          <div class="keys" aria-label="LVGL 按键">
-            <button data-key="Escape">返回</button><button data-key="ArrowLeft">←</button>
-            <button data-key="ArrowUp">↑</button><button data-key="ArrowDown">↓</button>
-            <button data-key="ArrowRight">→</button><button data-key="Enter">确认</button
-            ><button data-key="Tab">下一项</button>
+          <div class="keys" aria-label="LVGL keys" data-zh-aria-label="LVGL 按键">
+            <button data-key="Escape" data-zh="返回">Back</button
+            ><button data-key="ArrowLeft">←</button> <button data-key="ArrowUp">↑</button
+            ><button data-key="ArrowDown">↓</button> <button data-key="ArrowRight">→</button
+            ><button data-key="Enter" data-zh="确认">Enter</button
+            ><button data-key="Tab" data-zh="下一项">Next</button>
           </div>
-          <label for="input">文字输入辅助</label>
-          <textarea id="input" placeholder="先打开 LVGL 编辑框，再填入文字"></textarea>
+          <label for="input" data-zh="文字输入辅助">Text input</label>
+          <textarea
+            id="input"
+            placeholder="Open the editor in LVGL first"
+            data-zh-placeholder="先打开 LVGL 编辑框，再填入文字"
+          ></textarea>
           <div class="control-footer">
-            <button id="edit">填入编辑框</button>
-            <p id="status">可点击画面，或使用方向键、Enter、Esc、Tab。</p>
+            <button id="edit" data-zh="填入编辑框">Insert text</button>
+            <p id="status" data-zh="可点击画面，或使用方向键、Enter、Esc、Tab。">
+              Click the screen or use the arrow keys, Enter, Esc and Tab.
+            </p>
           </div>
         </div>
-        <p class="footnote">主机使用软件显示。相机、麦克风与背光操作不可用。</p>
+        <p class="footnote" data-zh="主机使用软件显示。相机、麦克风与背光操作不可用。">
+          The host uses a software display. Camera, microphone and backlight controls are
+          unavailable.
+        </p>
       </section>
       <section class="panel phone">
         <div class="panel-heading">
-          <h2>手机伴侣</h2>
-          <a href="/" target="_blank" rel="noopener">单独打开 ↗</a>
+          <h2 data-zh="手机伴侣">Phone companion</h2>
+          <a href="/" target="_blank" rel="noopener" data-zh="单独打开 ↗">Open separately ↗</a>
         </div>
-        <iframe src="/" title="手机伴侣"></iframe>
-        <p class="footnote">首次连接：查找设备，输入左侧 LVGL 显示的六位配对码。</p>
+        <iframe src="/" title="Phone companion" data-zh-title="手机伴侣"></iframe>
+        <p class="footnote" data-zh="首次连接：查找设备，输入左侧 LVGL 显示的六位配对码。">
+          First connection · Find the device and enter the six digits shown in LVGL.
+        </p>
       </section>
     </main>
   </body>

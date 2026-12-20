@@ -1,6 +1,6 @@
 # V821 AI Glass
 
-Language: English | [中文](README_CN.md)
+**English** · [中文](README_CN.md)
 
 This repository provides hardware designs, applications, and SDK patches for the `v821-aiglass` V821 AI glasses configuration.
 
@@ -8,20 +8,18 @@ This repository provides hardware designs, applications, and SDK patches for the
 
 `v821-aiglass` is a board-level configuration for AI glasses with an optical waveguide display.
 
-The system design covers:
-
 - LLM integration and image recognition through a companion mobile app.
 - `640 × 480` image and text output on a MicroOLED display.
 - One-button photo capture and video recording, dynamic image stabilization, and high-resolution imaging.
-- JL7016 standby Bluetooth management and music playback with DSP audio processing; V821 UI rendering and management in continuously powered UI mode.
+- JL7016 standby Bluetooth management and music playback with DSP audio processing. V821 renders the interface in always-on UI mode.
 - Application downloads, file uploads, and device management between the phone and glasses.
 - An LVGL glasses interface and a phone companion.
 
-These features describe the system design. Implementation and validation scope are documented per module.
-The phone companion in this repository targets uni-app H5; its store provides local tools and templates,
+These features describe the system design. See the [project documentation](docs/README.md) for implementation details.
+The phone companion in this repository targets uni-app H5. Its store provides local tools and templates,
 without glasses application installation.
 
-Hardware validation covers the testboard and modules. Glasses hardware design files are available in [`Hardware/V821_ai_glasses`](Hardware/V821_ai_glasses/).
+Glasses hardware design files are available in [`Hardware/V821_ai_glasses`](Hardware/V821_ai_glasses/).
 
 ## System Architecture
 
@@ -29,7 +27,17 @@ Hardware validation covers the testboard and modules. Glasses hardware design fi
   <a href="docs/images/SMART_AI_GLASSES_EN.png"><img src="docs/images/SMART_AI_GLASSES_EN.png" width="960" alt="V821 AI glasses system architecture: hardware, embedded platform, on-device features, and external services"></a>
 </p>
 
-[Vector diagram (SVG)](docs/images/SMART_AI_GLASSES_EN.svg) · [Architecture and development documentation (Chinese)](docs/README.md)
+[Vector diagram (SVG)](docs/images/SMART_AI_GLASSES_EN.svg) · [Architecture and development documentation](docs/README.md)
+
+## Interface language
+
+All three interfaces start in English and remember their language independently.
+
+| Interface | Switch to Chinese |
+| --- | --- |
+| Glasses (LVGL) | Select **Language / 中文** on the pairing screen or in Settings |
+| Phone companion (H5) | Tap **中文** on the pairing screen or choose **Me → Language → 中文** |
+| Host debug page | Select **中文** at the top of `/debug/` |
 
 ## Host Integration Preview
 
@@ -37,7 +45,7 @@ Native LVGL at `640 × 480` and the uni-app H5 companion share a browser preview
 Setup and operation are described in the [host integration guide](Application/host-debug/README.md).
 
 <p align="center">
-  <a href="docs/images/Simulate.png"><img src="docs/images/Simulate.png" width="960" alt="Linux host preview with the LVGL glasses interface on the left and the paired phone companion on the right"></a>
+  <a href="docs/images/Simulate_EN.png"><img src="docs/images/Simulate_EN.png" width="960" alt="Linux host preview with the LVGL glasses interface on the left and the paired phone companion on the right"></a>
 </p>
 
 ## Repository Layout
@@ -46,11 +54,11 @@ Setup and operation are described in the [host integration guide](Application/ho
 
 #### V821_ai_glasses
 
-[`Hardware/V821_ai_glasses`](Hardware/V821_ai_glasses/) contains the optical waveguide glasses hardware project:
+[`Hardware/V821_ai_glasses`](Hardware/V821_ai_glasses/) contains the optical waveguide glasses hardware project.
 
-- [EDA project](Hardware/V821_ai_glasses/ProPrj_光波导AR眼镜_2026-10-26.epro2): schematic and PCB design files in `.epro2` format.
-- [Schematic PDFs](Hardware/V821_ai_glasses/PDF_光波导AR眼镜.zip): a ZIP archive of schematic documents.
-- [Images](Hardware/V821_ai_glasses/Image/): hardware photos and PCB, FPC, and 3D design previews.
+- [EDA project](Hardware/V821_ai_glasses/ProPrj_光波导AR眼镜_2026-10-26.epro2) with schematics and PCB design files.
+- [Schematic PDFs](Hardware/V821_ai_glasses/PDF_光波导AR眼镜.zip) in a ZIP archive.
+- [Images](Hardware/V821_ai_glasses/Image/) of hardware, PCB, FPC and 3D designs.
 
 **Hardware Gallery**
 
@@ -72,7 +80,7 @@ Setup and operation are described in the [host integration guide](Application/ho
 
 ### Application
 
-[`Application/aiglass-apps`](Application/aiglass-apps/README.md) provides the controller-driven mode in which JL controls the device and V821 does not display a UI. It contains AGLink support and seven applications: normal, photo, audio, download, OTA, video, and livestream.
+[`Application/aiglass-apps`](Application/aiglass-apps/README.md) provides the controller-driven mode in which JL controls the device and V821 does not display a UI. It contains AGLink support and seven applications for normal operation, photos, audio, downloads, OTA, video and live streaming.
 
 [`Application/lvgl-home`](Application/lvgl-home/README.md) provides a green outline glasses UI
 for LVGL 8.3/8.4, with a default landscape resolution of `640 × 480`.
@@ -82,8 +90,8 @@ application. In the continuously powered UI mode, photo, video, and audio captur
 directly through [`Application/mpp-media`](Application/mpp-media/README.md), with configurable local
 audio devices and channels. This path does not require AGLink. See [runtime modes](docs/architecture/runtime-modes.md)
 for ownership, startup, and protocol boundaries. The host application supplies LVGL, and the module has a
-separate build entry from the seven controller-driven applications. Development validation uses native
-Linux host builds and integration tests; operation on the V821 target device is unverified.
+separate build entry from the seven controller-driven applications. See the
+[host development guide](Application/host-debug/README.md) for native Linux builds and integration tests.
 
 [`Application/mobile-app`](Application/mobile-app/README.md) is a separate uni-app / Vue 3 phone companion,
 targeting H5. It provides first-use pairing and Home, Features, Store, and Me tabs.
@@ -92,11 +100,13 @@ with the running process through an HTTP bridge. The phone displays an offline s
 
 [`Application/host-debug`](Application/host-debug/README.md) provides Linux host integration with a shared preview
 port for the actual LVGL display and phone UI. Builds, dependencies, logs, and test data stay in the workspace.
-Host mode excludes camera, microphone, backlight, real network provisioning, and JL access; AI services require
-separate configuration. See the [host simulator architecture (Chinese)](docs/architecture/host-simulator.md)
+Host mode excludes camera, microphone, backlight, real network provisioning, and JL access. AI services require
+separate configuration. See the [host simulator architecture](docs/architecture/host-simulator.md)
 for source reuse, process and thread design, interfaces, pairing, storage, and testing boundaries.
 
-The `Application/Makefile` provides a common build entry for V821 applications. A complete Tina V821 BSP, cross toolchain, and built dependencies are required; `SDK/TinaLinux 5.0` in this repository contains patches only. The phone project uses separate npm commands.
+The `Application/Makefile` provides a common build entry for V821 applications. A complete Tina V821 BSP, cross toolchain, and built dependencies are required. `SDK/TinaLinux 5.0` in this repository contains patches only. The phone project uses separate npm commands.
+
+Build messages default to English. Run `make -C Application help AIGLASS_LANG=zh` for Chinese help.
 
 ```bash
 make -C Application list
@@ -113,7 +123,7 @@ Contains SDK patches and board-level configuration for `v821-aiglass`.
 
 ### docs
 
-[Project documentation (Chinese)](docs/README.md) contains system architecture, runtime modes, diagrams, and screenshots,
+[Project documentation](docs/README.md) contains system architecture, runtime modes, diagrams, and screenshots,
 with links to module development guides and protocol references.
 
 ## How to Use the Patches

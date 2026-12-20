@@ -1,77 +1,142 @@
+import { tr } from './i18n.js'
 export const catalog = [
   {
     id: 'travel',
-    name: '轻装出行',
-    category: '模板',
+    get name() {
+      return tr('Travel light')
+    },
+    category: 'Templates',
     icon: 'compass',
     color: '#667eea',
-    description: '把出行清单放进眼镜，出发前少一份遗漏。',
-    detail: '一份可编辑的出行笔记模板。打开后可修改内容，再发送到眼镜的笔记目录。',
+    get description() {
+      return tr('Keep your packing list on your glasses.')
+    },
+    get detail() {
+      return tr('Edit this travel checklist, then send it to Notes on your glasses.')
+    },
     action: 'compose',
     query: 'kind=note&preset=travel',
-    label: '使用模板',
-    tag: '本地可体验',
+    get label() {
+      return tr('Use template')
+    },
+    get tag() {
+      return tr('Local template')
+    },
   },
   {
     id: 'notes',
-    name: '随手记',
-    category: '工具',
+    get name() {
+      return tr('Quick note')
+    },
+    category: 'Tools',
     icon: 'note',
     color: '#b58a59',
-    description: '用手机输入，让灵感在视线里停留。',
-    detail: '编辑文字并同步到眼镜笔记。内容通过已配对连接写入 LVGL 笔记目录。',
+    get description() {
+      return tr('Capture an idea on your phone.')
+    },
+    get detail() {
+      return tr('Write a note and send it to the LVGL notes folder over the paired connection.')
+    },
     action: 'compose',
     query: 'kind=note',
-    label: '打开工具',
-    tag: '内置工具',
+    get label() {
+      return tr('Open tool')
+    },
+    get tag() {
+      return tr('Built-in tool')
+    },
   },
   {
     id: 'night',
-    name: '夜航',
-    category: '主题',
+    get name() {
+      return tr('Night sky')
+    },
+    category: 'Themes',
     icon: 'moon',
     color: '#8771b7',
-    description: '深蓝与柔光，给夜晚一个安静的界面。',
-    detail: '切换手机伴侣的深色外观。仅影响本应用，不修改眼镜 LVGL 主题或屏幕参数。',
+    get description() {
+      return tr('Soft light and deep blue for evening use.')
+    },
+    get detail() {
+      return tr('Switch to dark mode on this phone. The glasses display stays the same.')
+    },
     theme: 'dark',
-    label: '应用深色主题',
-    tag: '手机端主题',
+    get label() {
+      return tr('Use dark theme')
+    },
+    get tag() {
+      return tr('Phone theme')
+    },
   },
   {
     id: 'day',
-    name: '晴空',
-    category: '主题',
+    get name() {
+      return tr('Clear skies')
+    },
+    category: 'Themes',
     icon: 'spark',
     color: '#668fb7',
-    description: '轻盈的留白，让记录清晰可见。',
-    detail: '切换手机伴侣的浅色外观。设置会保存在当前浏览器。',
+    get description() {
+      return tr('A light theme for easy reading.')
+    },
+    get detail() {
+      return tr('Use light mode on your phone. This browser remembers your choice.')
+    },
     theme: 'light',
-    label: '应用浅色主题',
-    tag: '手机端主题',
+    get label() {
+      return tr('Use light theme')
+    },
+    get tag() {
+      return tr('Phone theme')
+    },
   },
   {
     id: 'translate',
-    name: '旅行短句',
-    category: '模板',
+    get name() {
+      return tr('Travel phrases')
+    },
+    category: 'Templates',
     icon: 'translate',
     color: '#5e9a8f',
-    description: '准备常用表达，发送到眼镜翻译页。',
-    detail: '提供可编辑的翻译输入草稿。草稿投送到 LVGL 翻译页，由眼镜端确认后调用配置的翻译服务。',
+    get description() {
+      return tr('Prepare useful phrases for translation.')
+    },
+    get detail() {
+      return tr(
+        'Edit a draft and send it to Translate in LVGL. Confirm on the glasses to use your translation service.',
+      )
+    },
     action: 'compose',
     query: 'kind=translate&preset=travel',
-    label: '编辑短句',
-    tag: '草稿模板',
+    get label() {
+      return tr('Edit phrase')
+    },
+    get tag() {
+      return tr('Draft template')
+    },
   },
   {
     id: 'transfer',
-    name: '口袋文件夹',
-    category: '工具',
+    get name() {
+      return tr('Pocket folder')
+    },
+    category: 'Tools',
     icon: 'folder',
     color: '#7a8bb0',
-    description: '在手机与眼镜之间，有序整理文件。',
-    detail: '查看媒体、笔记和收件箱，体验双向传输、暂停、取消与失败重试。当前数据都留在本地。',
+    get description() {
+      return tr('Organize files on your glasses and phone.')
+    },
+    get detail() {
+      return tr(
+        'Browse media, notes and inbox files. Transfer in either direction, pause, cancel or retry. Data stays local.',
+      )
+    },
     action: 'files',
-    label: '打开工具',
-    tag: '内置工具',
+    get label() {
+      return tr('Open tool')
+    },
+    get tag() {
+      return tr('Built-in tool')
+    },
   },
 ]

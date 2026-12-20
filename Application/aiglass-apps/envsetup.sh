@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-	echo "请使用 source envsetup.sh（不能直接执行）。" >&2
+	if [[ "${AIGLASS_LANG:-en}" == zh ]]; then
+		echo "请使用 source envsetup.sh（不能直接执行）。" >&2
+	else
+		echo "Load this file with source envsetup.sh." >&2
+	fi
 	exit 2
 fi
 
 AIGLASS_ENV_SDK_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+export AIGLASS_LANG="${AIGLASS_LANG:-en}"
 export AIGLASS_BSP_ROOT="${AIGLASS_BSP_ROOT:-$(cd -- "${AIGLASS_ENV_SDK_DIR}/.." && pwd -P)}"
 export AIGLASS_CHIP="${AIGLASS_CHIP:-v821}"
 export AIGLASS_BOARD="${AIGLASS_BOARD:-aiglass}"
@@ -30,10 +35,18 @@ export AR="${CROSS_COMPILE}ar"
 export STRIP="${CROSS_COMPILE}strip"
 export PATH="${AIGLASS_TOOLCHAIN_DIR}/bin:${PATH}"
 
-echo "AIGlass 应用环境已加载：${AIGLASS_CHIP}-${AIGLASS_BOARD}"
-echo "源码：${AIGLASS_SOURCE_DIR}"
-echo "BSP sysroot（只读依赖）：${AIGLASS_SYSROOT}"
-echo "外部应用前缀：${AIGLASS_APP_PREFIX}"
-echo "交叉编译器：${CC}"
+if [[ "${AIGLASS_LANG:-en}" == zh ]]; then
+	echo "AIGlass 应用环境已加载：${AIGLASS_CHIP}-${AIGLASS_BOARD}"
+	echo "源码：${AIGLASS_SOURCE_DIR}"
+	echo "BSP sysroot（只读依赖）：${AIGLASS_SYSROOT}"
+	echo "外部应用前缀：${AIGLASS_APP_PREFIX}"
+	echo "交叉编译器：${CC}"
+else
+	echo "AIGlass environment loaded for ${AIGLASS_CHIP}-${AIGLASS_BOARD}"
+	echo "Source  ${AIGLASS_SOURCE_DIR}"
+	echo "Read-only BSP sysroot  ${AIGLASS_SYSROOT}"
+	echo "Application prefix  ${AIGLASS_APP_PREFIX}"
+	echo "Cross compiler  ${CC}"
+fi
 
 unset AIGLASS_ENV_SDK_DIR

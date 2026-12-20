@@ -1,10 +1,11 @@
+import { tr } from './i18n.js'
 // H5 file storage. Explicit transfers read these bytes from IndexedDB.
 function openDB() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('v821-companion-files', 1)
     request.onupgradeneeded = () => request.result.createObjectStore('blobs')
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(new Error('浏览器无法打开本地文件存储'))
+    request.onerror = () => reject(new Error(tr('Cannot open browser storage.')))
   })
 }
 export async function blobAction(action, key, value) {
@@ -22,7 +23,8 @@ export async function blobAction(action, key, value) {
               ? store.delete(key)
               : store.get(key)
       tx.oncomplete = () => resolve(request.result)
-      tx.onerror = tx.onabort = () => reject(new Error('本地文件存储失败，请检查浏览器空间'))
+      tx.onerror = tx.onabort = () =>
+        reject(new Error(tr('Could not save file. Check browser storage.')))
     })
   } finally {
     db.close()
@@ -30,7 +32,7 @@ export async function blobAction(action, key, value) {
 }
 export async function exportFile(file) {
   const blob = file.blobId ? await blobAction('get', file.blobId) : null
-  if (!blob) throw new Error('本地文件内容已被浏览器清理，请重新导入')
+  if (!blob) throw new Error(tr('Browser data was cleared. Import the file again.'))
   return exportBlob(blob, file.name)
 }
 export function exportBlob(blob, name) {
