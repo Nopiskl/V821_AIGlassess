@@ -2,7 +2,7 @@
 
 **English** · [中文](README_CN.md)
 
-This C11 module serves an always-on LVGL host. `vm_media.h` exposes an interface to V821 sun300iw1 Eyesee MPP. Local capture works independently of AGLink, RT Media and external audio controllers. See [runtime modes](../../docs/architecture/runtime-modes.md) for the relationship to `aiglass-apps`.
+This C11 module serves an always-on LVGL host. `vm_media.h` exposes an interface to V821 sun300iw1 Eyesee MPP. Local capture works independently of AGLink, RT Media and external audio controllers. See [runtime modes](../../docs/en/architecture/runtime-modes.md) for the relationship to `aiglass-apps`.
 
 ## Reference implementations
 

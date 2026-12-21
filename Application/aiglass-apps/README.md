@@ -2,7 +2,7 @@
 
 **English** · [中文](README_CN.md)
 
-These Linux programs and the AGLink library run with JL in control and the V821 display off. They cover normal operation, photos, audio recording, downloads, OTA, video and live streaming. The always-on UI uses a separate local MPP backend. See [runtime modes](../../docs/architecture/runtime-modes.md) and the [V821 AGLink protocol](integration/AGLINK_PROTOCOL.md). Integrators supply the matching JL implementation.
+These Linux programs and the AGLink library run with JL in control and the V821 display off. They cover normal operation, photos, audio recording, downloads, OTA, video and live streaming. The always-on UI uses a separate local MPP backend. See [runtime modes](../../docs/en/architecture/runtime-modes.md) and the [V821 AGLink protocol](integration/AGLINK_PROTOCOL.md). Integrators supply the matching JL implementation.
 
 ## Build
 

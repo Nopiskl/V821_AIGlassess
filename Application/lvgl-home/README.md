@@ -6,7 +6,7 @@ This always-on module uses LVGL 8.3/8.4, Linux and local V821 MPP. Its default 6
 
 Integrate this module into an existing LVGL display application. The host supplies drivers and LVGL. This module ships separately from the seven standalone programs in `Application/Makefile` and uses the `Application/mpp-media` development library. The companion builds separately for H5.
 
-[host-debug](../host-debug/README.md) builds the same UI, services and phone protocol on Linux with a software display, browser input and hardware disabled. Builds, dependencies, runtime data and reports stay in the workspace. See [simulator architecture](../../docs/architecture/host-simulator.md).
+[host-debug](../host-debug/README.md) builds the same UI, services and phone protocol on Linux with a software display, browser input and hardware disabled. Builds, dependencies, runtime data and reports stay in the workspace. See [simulator architecture](../../docs/en/architecture/host-simulator.md).
 
 The UI starts in English. Select **Language / 中文** on the pairing screen or in Settings and **语言 / English** to switch back. The service stores `.ui-language` in its data directory independently of the translation target.
 
@@ -50,7 +50,7 @@ third_party/cJSON.c
 
 Use C11, POSIX threads, Linux headers and libcurl 7.56+ with HTTP/HTTPS and MIME. Link the host LVGL, `libv821_mpp_media.a`, libcurl, pthread and BSP VI/ISP/VENC/AI/AENC/MUX dependencies. Align any host cJSON with bundled 1.7.19. Local media is independent of AGLink, RT Media, user-space ALSA, V4L2 ioctls and FFmpeg.
 
-Build with `make -C Application local-media` and a full V821 BSP. See [local MPP](../mpp-media/README.md) and [runtime modes](../../docs/architecture/runtime-modes.md). Host builds use a separate entry point and a media substitute returning `ENOTSUP`.
+Build with `make -C Application local-media` and a full V821 BSP. See [local MPP](../mpp-media/README.md) and [runtime modes](../../docs/en/architecture/runtime-modes.md). Host builds use a separate entry point and a media substitute returning `ENOTSUP`.
 
 Enable these options in `lv_conf.h`.
 
@@ -124,7 +124,7 @@ The Linux simulator sets `hardware_access=false`, skips role locking, backlight,
 | `AIGLASS_PHONE_BIND` | `127.0.0.1` IPv4 listen address |
 | `AIGLASS_PHONE_TOKEN` | Empty, minimum 16 bytes when enabling TCP. Include on every request |
 
-The process user must own the data directory with no group or other write access. File operations stay within three flat directories and skip symlinks. Uploads and downloads cap at 32 MiB without overwriting names. Confirm process exit before clearing stale sockets from the shared service. The [host lifecycle](../../docs/architecture/host-simulator.md#4-build-and-process-lifecycle) takes a runtime lock before cleanup.
+The process user must own the data directory with no group or other write access. File operations stay within three flat directories and skip symlinks. Uploads and downloads cap at 32 MiB without overwriting names. Confirm process exit before clearing stale sockets from the shared service. The [host lifecycle](../../docs/en/architecture/host-simulator.md#4-build-and-process-lifecycle) takes a runtime lock before cleanup.
 
 `vm_media` uses local VI/VENC and optional AI/AENC for video, JPEG VENC for photos and local AI for audio. Capture starts and stops on demand without JL or power-off messages. SYS stays active until media close.
 

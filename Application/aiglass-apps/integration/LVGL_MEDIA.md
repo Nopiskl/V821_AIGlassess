@@ -6,6 +6,6 @@ Always-on LVGL uses the [local V821 MPP API](../../mpp-media/README.md) to captu
 
 `aiglass-apps` serves the role in which JL controls the V821 with its display off.
 
-- [Runtime modes and startup](../../../docs/architecture/runtime-modes.md)
+- [Runtime modes and startup](../../../docs/en/architecture/runtime-modes.md)
 - [AGLink protocol and sequencing](AGLINK_PROTOCOL.md)
 - [Optional controlled media C API](CONTROLLED_MEDIA.md)

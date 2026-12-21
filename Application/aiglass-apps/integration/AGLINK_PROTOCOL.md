@@ -119,5 +119,5 @@ JL must implement completion checks, power actions and a timeout and recovery po
 
 - The V821 role selector launches one application. All seven use mode locking and handle media stop and resource release.
 - Match the prebuilt BSP AGLink library, E907 bridge and board UART settings. Use vendor implementation details or captured traffic for the complete wire protocol and adapt JL independently.
-- Firmware supplies board startup and hardware ownership. See [runtime modes](../../../docs/architecture/runtime-modes.md).
+- Firmware supplies board startup and hardware ownership. See [runtime modes](../../../docs/en/architecture/runtime-modes.md).
 - `libaiglass_media.a` supplies in-process start and stop calls. The host provides UART command handling and its own completion policy. See the [controlled media API](CONTROLLED_MEDIA.md).

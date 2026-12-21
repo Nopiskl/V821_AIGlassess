@@ -6,7 +6,7 @@ Linux 主机开发环境在本机编译并运行 `lvgl-home`，通过浏览器�
 手机端文件操作实际读写主机运行目录，文字消息进入 LVGL 服务与界面。无需显示器、桌面会话、
 SDL、V821 BSP 或交叉工具链；不访问摄像头、麦克风、背光或 JL。
 
-设计与维护说明见 [Linux 主机模拟器架构](../../docs/architecture/host-simulator_CN.md)，包含源码复用、进程与线程、
+设计与维护说明见 [Linux 主机模拟器架构](../../docs/zh-CN/architecture/host-simulator.md)，包含源码复用、进程与线程、
 显示输入、通信与配对、文件传输、测试边界和设备集成约束。
 
 三个界面首次打开均为英文。调试页右上方的 **中文 / English** 按钮切换调试工具语言。眼镜端通过配对页或设置页切换，手机端通过配对页或“我的 → 语言”切换。三处分别保存选择。
@@ -165,4 +165,4 @@ AIGLASS_TEST_BINARY="$PWD/.host-debug/build-asan/aiglass-host" \
 | 浏览器联调 | 首次配对、绑定恢复、文件暂停与恢复、失败重试、断连恢复、图片下方消息布局 |
 | ASan/UBSan | 内存访问、未定义行为及正常退出路径 |
 
-默认分辨率为 640 × 480，测试记录和截图保存在工作区。测试结构见 [测试设计](../../docs/architecture/host-simulator_CN.md#13-测试设计)。
+默认分辨率为 640 × 480，测试记录和截图保存在工作区。测试结构见 [测试设计](../../docs/zh-CN/architecture/host-simulator.md#13-测试设计)。

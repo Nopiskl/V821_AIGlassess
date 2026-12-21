@@ -4,7 +4,7 @@
 
 Build and run `lvgl-home` on Linux and operate LVGL and the uni-app companion together in a browser. File operations read and write the host runtime directory. Messages reach the LVGL service and UI. This works headlessly without a desktop, SDL, V821 BSP or cross-toolchain. Camera, microphone, backlight and JL are outside the host path.
 
-See [simulator architecture](../../docs/architecture/host-simulator.md) for code sharing, processes, threads, display, input, pairing, transfers, tests and device integration.
+See [simulator architecture](../../docs/en/architecture/host-simulator.md) for code sharing, processes, threads, display, input, pairing, transfers, tests and device integration.
 
 All three interfaces start in English and save their preferences independently. Use **中文** at the top right of the debug page, **Language / 中文** in pairing or Settings on the glasses, or the phone pairing page or **Me → Language**.
 
@@ -134,4 +134,4 @@ AIGLASS_TEST_BINARY="$PWD/.host-debug/build-asan/aiglass-host" \
 | Browser | Independent preferences, pairing, reconnect, transfer pause, resume, retry, recovery and message layout |
 | ASan/UBSan | Memory access, undefined behavior and clean shutdown |
 
-The default is 640 × 480. Test records and screenshots remain in the workspace. See [test design](../../docs/architecture/host-simulator.md#13-test-design).
+The default is 640 × 480. Test records and screenshots remain in the workspace. See [test design](../../docs/en/architecture/host-simulator.md#13-test-design).

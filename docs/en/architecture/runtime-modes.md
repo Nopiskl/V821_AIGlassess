@@ -1,10 +1,10 @@
 # V821 runtime modes
 
-**English** · [中文](runtime-modes_CN.md)
+**English** · [中文](../../zh-CN/architecture/runtime-modes.md)
 
 The startup service selects one of two mutually exclusive device roles. Stop the previous process cleanly and check the firmware's resource assignments before switching. There is no in-process mode switch. The board DTS belongs to the firmware configuration.
 
-The [Linux simulator](host-simulator.md) is a development environment for the always-on UI. It shares UI and service code, supplies software display and input, and runs independently of V821 firmware, MPP and the controlled programs. See the [host guide](../../Application/host-debug/README.md).
+The [Linux simulator](host-simulator.md) is a development environment for the always-on UI. It shares UI and service code, supplies software display and input, and runs independently of V821 firmware, MPP and the controlled programs. See the [host guide](../../../Application/host-debug/README.md).
 
 | Feature | Always-on UI | JL-controlled |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ LVGL action → service worker → vm_media API → V821 Eyesee MPP
 Local capture is independent of AGLink, JL audio, RT Media, user-space ALSA, V4L2 ioctl and FFmpeg.
 MPP SYS initializes on the first media operation and remains active until services close. Capture channels run only when needed. If the display host manages SYS for MPP VO, set `manage_system=false`. Initialize SYS before starting the media service and exit SYS after closing it.
 
-See the [local MPP backend](../../Application/mpp-media/README.md). The camera page offers controls and status without live preview. Playback and output volume are outside the implementation. HTTP and media share a service control worker, so long jobs can delay control requests. MPP data processing and WAV capture run on internal threads.
+See the [local MPP backend](../../../Application/mpp-media/README.md). The camera page offers controls and status without live preview. Playback and output volume are outside the implementation. HTTP and media share a service control worker, so long jobs can delay control requests. MPP data processing and WAV capture run on internal threads.
 
 ## Controlled transport
 
@@ -75,4 +75,4 @@ Always-on firmware must give Linux MPP ownership of the camera, ISP and encoder.
 - Use headers and libraries from the full V821 BSP for the target types and ABI.
 - The Linux host has its own native build and integration tests for the shared UI, pairing, files and HTTP services.
 
-See the [AGLink protocol](../../Application/aiglass-apps/integration/AGLINK_PROTOCOL.md) for command directions, payloads and completion sequences.
+See the [AGLink protocol](../../../Application/aiglass-apps/integration/AGLINK_PROTOCOL.md) for command directions, payloads and completion sequences.

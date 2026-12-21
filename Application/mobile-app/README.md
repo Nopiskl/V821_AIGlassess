@@ -26,7 +26,7 @@ Forward **8787** in VS Code Remote SSH. Open `http://localhost:8787/debug/` for 
 
 The shared C service performs pairing. The phone stores the device ID and credential. The service authenticates application requests. Failed connections show offline and retain the binding. This authorizes the app independently of Wi-Fi provisioning, Bluetooth discovery and JL communication.
 
-See [host-debug](../host-debug/README.md) for setup and runtime paths and [simulator architecture](../../docs/architecture/host-simulator.md) for pairing, protocol, transfers and storage. For phone UI work, leave the host running and use these commands as needed.
+See [host-debug](../host-debug/README.md) for setup and runtime paths and [simulator architecture](../../docs/en/architecture/host-simulator.md) for pairing, protocol, transfers and storage. For phone UI work, leave the host running and use these commands as needed.
 
 ```bash
 cd Application/mobile-app

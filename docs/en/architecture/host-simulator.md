@@ -1,8 +1,8 @@
 # Linux host simulator architecture
 
-**English** · [中文](host-simulator_CN.md)
+**English** · [中文](../../zh-CN/architecture/host-simulator.md)
 
-This guide explains how `Application/host-debug` builds and runs the glasses UI, companion, Linux services and integration tests. For everyday commands see [host development](../../Application/host-debug/README.md). For deployment roles see [V821 runtime modes](runtime-modes.md). For application messages see [phone protocol v2](../../Application/lvgl-home/README.md#phone-protocol-v2).
+This guide explains how `Application/host-debug` builds and runs the glasses UI, companion, Linux services and integration tests. For everyday commands see [host development](../../../Application/host-debug/README.md). For deployment roles see [V821 runtime modes](runtime-modes.md). For application messages see [phone protocol v2](../../../Application/lvgl-home/README.md#phone-protocol-v2).
 
 All three interfaces start in English. The glasses save the pairing or Settings selection in `data/.ui-language`. The debug header uses `v821-debug.language`. The companion uses `v821-companion.language` during pairing or under Me. The browser stores both web choices per origin. Each setting is independent.
 
@@ -111,18 +111,18 @@ The application interface authenticates operations, manages files and delivers m
 
 ### Tracing the browser to C
 
-1. [host.py](../../Application/host-debug/host.py) builds the native binary and H5. Its `run` command starts `aiglass-host` in the runtime directory, waits for `ui.sock` and `data/bridge.sock`, then starts `bridge.py`. The parent supervises both children and cleans up on signals or child exit.
-2. A click on the glasses image in `/debug/` reaches [web/app.js](../../Application/host-debug/web/app.js). It converts CSS coordinates to LVGL pixels and posts `tap` to `/api/host/ui`. The [bridge](../../Application/host-debug/bridge.py) checks the operation in `do_POST` and calls `unix_request` on `ui.sock`.
-3. The [main.c](../../Application/host-debug/main.c) loop calls `handle_client → control`, records pointer position and press state and releases after about 90 ms. During `lv_timer_handler`, LVGL samples `pointer_read` and dispatches events. Button `on_action` enters the [shared UI](lvgl-home.md).
+1. [host.py](../../../Application/host-debug/host.py) builds the native binary and H5. Its `run` command starts `aiglass-host` in the runtime directory, waits for `ui.sock` and `data/bridge.sock`, then starts `bridge.py`. The parent supervises both children and cleans up on signals or child exit.
+2. A click on the glasses image in `/debug/` reaches [web/app.js](../../../Application/host-debug/web/app.js). It converts CSS coordinates to LVGL pixels and posts `tap` to `/api/host/ui`. The [bridge](../../../Application/host-debug/bridge.py) checks the operation in `do_POST` and calls `unix_request` on `ui.sock`.
+3. The [main.c](../../../Application/host-debug/main.c) loop calls `handle_client → control`, records pointer position and press state and releases after about 90 ms. During `lv_timer_handler`, LVGL samples `pointer_read` and dispatches events. Button `on_action` enters the [shared UI](lvgl-home.md).
 4. After redraw, `save_frame` publishes `frame.ppm`. A separate `/api/host/frame.png` request invokes `frame_png` in Python. A successful tap can arrive while the browser still shows the previous frame.
 
-For a phone message, `do_POST` selects `data/bridge.sock` and C enters `ag_phone_thread`. Events reach the UI through the service queue. Break at `control` for simulated input and [dispatch](../../Application/lvgl-home/aiglass_phone.c) for [phone requests](phone-communication.md).
+For a phone message, `do_POST` selects `data/bridge.sock` and C enters `ag_phone_thread`. Events reach the UI through the service queue. Break at `control` for simulated input and [dispatch](../../../Application/lvgl-home/aiglass_phone.c) for [phone requests](phone-communication.md).
 
 ## 3. Shared source and platform integration
 
 ### 3.1 Native target
 
-[CMakeLists.txt](../../Application/host-debug/CMakeLists.txt) compiles these sources and links LVGL, host libcurl, POSIX threads and the math library.
+[CMakeLists.txt](../../../Application/host-debug/CMakeLists.txt) compiles these sources and links LVGL, host libcurl, POSIX threads and the math library.
 
 | Group | Files | Responsibility |
 | --- | --- | --- |
@@ -153,7 +153,7 @@ The host clears `input_device` to avoid evdev, and disables hardware, backlight,
 
 ### 4.1 Build
 
-1. `host.py prepare` reads [dependencies.json](../../Application/host-debug/dependencies.json), downloads pinned LVGL 8.3.11 sources and curl 8.10.1 headers, verifies SHA-256 and unpacks into `.host-debug/deps`.
+1. `host.py prepare` reads [dependencies.json](../../../Application/host-debug/dependencies.json), downloads pinned LVGL 8.3.11 sources and curl 8.10.1 headers, verifies SHA-256 and unpacks into `.host-debug/deps`.
 2. `build` prepares dependencies and runs CMake in `.host-debug/build`.
 3. H5 uses the npm lockfile and runs `npm ci` when the installed dependency marker is absent, followed by `build:h5`. Reinstall explicitly after changing the lockfile.
 4. `run` launches existing artifacts. Rebuild and restart after changing C sources.
@@ -291,7 +291,7 @@ The HTTP body must be nonempty and under 16,384 bytes. Encoded socket lines must
 | `list`, `put`, `get`, `abort_put` | Directory, upload, download and temporary cleanup |
 | `note`, `rename`, `delete` | Create a note, rename and delete |
 
-Each message is newline-terminated UTF-8 JSON. A string or numeric `id` is echoed. Every operation except `hello` and `pair` requires `credential`. See [phone protocol v2](../../Application/lvgl-home/README.md#phone-protocol-v2).
+Each message is newline-terminated UTF-8 JSON. A string or numeric `id` is echoed. Every operation except `hello` and `pair` requires `credential`. See [phone protocol v2](../../../Application/lvgl-home/README.md#phone-protocol-v2).
 
 Check HTTP status and `ok`. HTTP 200 with `ok:false` carries negative errno, including `-EACCES` for credentials, `-EEXIST` for name conflicts and `-EAGAIN` for saturation. HTTP 403, 400 and 413 report origin, format or size failures. Unavailable sockets, disconnects and timeouts typically map to 503.
 
@@ -329,7 +329,7 @@ A timeout leaves the result uncertain. The final file may already exist after a 
 
 ### 8.1 Identity and persistence
 
-[aiglass_pairing.c](../../Application/lvgl-home/aiglass_pairing.c) uses system randomness.
+[aiglass_pairing.c](../../../Application/lvgl-home/aiglass_pairing.c) uses system randomness.
 
 | Value | Format | Location and lifetime |
 | --- | --- | --- |
@@ -455,7 +455,7 @@ Success acknowledges enqueueing. The debug text may update before the frame. It 
 
 ### 10.2 Drafts and HTTP
 
-`input` targets `chat` or `translate`. Only confirmation in LVGL submits an HTTP job. Configure real services according to [HTTP services](../../Application/lvgl-home/README.md#http-services). The AI address defaults to empty. Configuring ASR leaves host microphone access disabled.
+`input` targets `chat` or `translate`. Only confirmation in LVGL submits an HTTP job. Configure real services according to [HTTP services](../../../Application/lvgl-home/README.md#http-services). The AI address defaults to empty. Configuring ASR leaves host microphone access disabled.
 
 Local test fixtures supply marked, fixed responses for request, parsing and UI assertions. They run only during tests and give no indication of model quality.
 
@@ -500,7 +500,7 @@ Separate runtimes isolate identities, files and sockets. Separate ports isolate 
 
 ### 12.1 Startup options
 
-Run from the repository root after [environment setup](../../Application/host-debug/README.md#start-and-preview-remotely).
+Run from the repository root after [environment setup](../../../Application/host-debug/README.md#start-and-preview-remotely).
 
 ```bash
 python3 Application/host-debug/host.py prepare
@@ -535,7 +535,7 @@ After `ag_services_config_init()` the host overrides these values even if enviro
 | `backlight` | Empty | Disable backlight |
 | UI `input_device` | Empty | Disable evdev |
 
-HTTP endpoints, models and credentials retain shared settings including `AIGLASS_CHAT_URL`, `AIGLASS_MODEL` and `AIGLASS_API_KEY`. See [LVGL configuration](../../Application/lvgl-home/README.md).
+HTTP endpoints, models and credentials retain shared settings including `AIGLASS_CHAT_URL`, `AIGLASS_MODEL` and `AIGLASS_API_KEY`. See [LVGL configuration](../../../Application/lvgl-home/README.md).
 
 ### 12.3 Remote preview and H5 development
 
@@ -561,7 +561,7 @@ python3 Application/host-debug/tests/run.py --suite native
 python3 Application/host-debug/tests/run.py --suite browser --port 8788
 ```
 
-See [browser installation](../../Application/host-debug/README.md#tests). To select a sanitizer binary explicitly, run the following commands.
+See [browser installation](../../../Application/host-debug/README.md#tests). To select a sanitizer binary explicitly, run the following commands.
 
 ```bash
 python3 Application/host-debug/host.py build --sanitize
@@ -619,23 +619,23 @@ See `.host-debug/logs/lvgl.log` and `bridge.log` for runtime issues, `configure.
 
 | File | Main functions or responsibility |
 | --- | --- |
-| [host.py](../../Application/host-debug/host.py) | `environment`, `prepare`, `build` and `run` |
-| [CMakeLists.txt](../../Application/host-debug/CMakeLists.txt) | Shared sources, libraries and sanitizers |
-| [lv_conf.h](../../Application/host-debug/lv_conf.h) | Color, memory and widgets |
-| [main.c](../../Application/host-debug/main.c) | `flush`, `pointer_read`, `control`, `handle_client` and main loop |
-| [media_unavailable.c](../../Application/host-debug/media_unavailable.c) | Host `vm_media` implementation |
-| [bridge.py](../../Application/host-debug/bridge.py) | `unix_request`, `frame_png`, routes and allowlists |
-| [web/app.js](../../Application/host-debug/web/app.js) | Coordinates, input, polling, language and full messages |
-| [web/style.css](../../Application/host-debug/web/style.css) | Layout, aspect ratio and messages |
-| [aiglass_home.c](../../Application/lvgl-home/aiglass_home.c) | Pages, events and result consumption |
-| [aiglass_services.c](../../Application/lvgl-home/aiglass_services.c) | Lifecycle, tasks, state and file primitives |
-| [aiglass_pairing.c](../../Application/lvgl-home/aiglass_pairing.c) | Identity, credentials, persistence and revocation |
-| [aiglass_phone.c](../../Application/lvgl-home/aiglass_phone.c) | Line JSON, authentication, dispatch and chunks |
-| [aiglass_http.c](../../Application/lvgl-home/aiglass_http.c) | AI, translation, reader and downloads |
-| [aiglass_media.c](../../Application/lvgl-home/aiglass_media.c) | Service to `vm_media` mapping |
-| [device.js](../../Application/mobile-app/src/services/device.js) | Shared device, reactive state and routes |
-| [host-device.js](../../Application/mobile-app/src/services/host-device.js) | RPC, pairing, polling and transfers |
-| [blob-store.js](../../Application/mobile-app/src/services/blob-store.js) | Browser persistence and export |
-| [tests/run.py](../../Application/host-debug/tests/run.py) | Suite entry point and browser process management |
-| [tests/test_native.py](../../Application/host-debug/tests/test_native.py) | Native and protocol tests |
-| [tests/host.spec.js](../../Application/host-debug/tests/host.spec.js) | Playwright companion and LVGL integration |
+| [host.py](../../../Application/host-debug/host.py) | `environment`, `prepare`, `build` and `run` |
+| [CMakeLists.txt](../../../Application/host-debug/CMakeLists.txt) | Shared sources, libraries and sanitizers |
+| [lv_conf.h](../../../Application/host-debug/lv_conf.h) | Color, memory and widgets |
+| [main.c](../../../Application/host-debug/main.c) | `flush`, `pointer_read`, `control`, `handle_client` and main loop |
+| [media_unavailable.c](../../../Application/host-debug/media_unavailable.c) | Host `vm_media` implementation |
+| [bridge.py](../../../Application/host-debug/bridge.py) | `unix_request`, `frame_png`, routes and allowlists |
+| [web/app.js](../../../Application/host-debug/web/app.js) | Coordinates, input, polling, language and full messages |
+| [web/style.css](../../../Application/host-debug/web/style.css) | Layout, aspect ratio and messages |
+| [aiglass_home.c](../../../Application/lvgl-home/aiglass_home.c) | Pages, events and result consumption |
+| [aiglass_services.c](../../../Application/lvgl-home/aiglass_services.c) | Lifecycle, tasks, state and file primitives |
+| [aiglass_pairing.c](../../../Application/lvgl-home/aiglass_pairing.c) | Identity, credentials, persistence and revocation |
+| [aiglass_phone.c](../../../Application/lvgl-home/aiglass_phone.c) | Line JSON, authentication, dispatch and chunks |
+| [aiglass_http.c](../../../Application/lvgl-home/aiglass_http.c) | AI, translation, reader and downloads |
+| [aiglass_media.c](../../../Application/lvgl-home/aiglass_media.c) | Service to `vm_media` mapping |
+| [device.js](../../../Application/mobile-app/src/services/device.js) | Shared device, reactive state and routes |
+| [host-device.js](../../../Application/mobile-app/src/services/host-device.js) | RPC, pairing, polling and transfers |
+| [blob-store.js](../../../Application/mobile-app/src/services/blob-store.js) | Browser persistence and export |
+| [tests/run.py](../../../Application/host-debug/tests/run.py) | Suite entry point and browser process management |
+| [tests/test_native.py](../../../Application/host-debug/tests/test_native.py) | Native and protocol tests |
+| [tests/host.spec.js](../../../Application/host-debug/tests/host.spec.js) | Playwright companion and LVGL integration |

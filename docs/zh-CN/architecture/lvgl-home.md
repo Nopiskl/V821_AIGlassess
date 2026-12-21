@@ -1,11 +1,11 @@
 # LVGL 界面与服务
 
-[English](lvgl-home.md) · **中文**
+[English](../../en/architecture/lvgl-home.md) · **中文**
 
-[`Application/lvgl-home`](../../Application/lvgl-home/) 是常电 UI 的界面和服务模块。
+[`Application/lvgl-home`](../../../Application/lvgl-home/) 是常电 UI 的界面和服务模块。
 显示宿主负责启动 LVGL 8.3/8.4、注册显示与输入设备、推进时钟并调用 `lv_timer_handler`。
 模块从一个 LVGL 父对象开始创建视图，默认尺寸为 `640 × 480`。
-可运行的主机宿主示例见 [main.c](../../Application/host-debug/main.c)，板端需要集成方提供显示宿主。
+可运行的主机宿主示例见 [main.c](../../../Application/host-debug/main.c)，板端需要集成方提供显示宿主。
 
 ## 界面线程与两个服务线程
 
@@ -26,10 +26,10 @@ flowchart TB
 手机线程独立处理套接字、配对、文件分块和消息。两条后台路径都能把变化交给界面。
 MPP 后端可在内部另开采集线程。
 
-对外接口定义在 [aiglass_home.h](../../Application/lvgl-home/aiglass_home.h) 和
-[aiglass_services.h](../../Application/lvgl-home/aiglass_services.h)。
+对外接口定义在 [aiglass_home.h](../../../Application/lvgl-home/aiglass_home.h) 和
+[aiglass_services.h](../../../Application/lvgl-home/aiglass_services.h)。
 队列、锁、文件描述符、媒体句柄等实现细节集中在
-[aiglass_internal.h](../../Application/lvgl-home/aiglass_internal.h)。宿主通过 `ag_services_t *` 访问服务。
+[aiglass_internal.h](../../../Application/lvgl-home/aiglass_internal.h)。宿主通过 `ag_services_t *` 访问服务。
 
 ## 界面语言
 
@@ -55,11 +55,11 @@ MPP 后端可在内部另开采集线程。
 | 显式传入 `.services`，如主机入口所做 | 宿主 | 视图只请求取消未完成的任务，宿主随后关闭服务 |
 
 关闭服务会设置停止标记、唤醒等待者并等待两个线程结束。媒体由工作线程退出前关闭。
-具体初始化示例与 LVGL 编译选项见[接入已有 LVGL 程序](../../Application/lvgl-home/README_CN.md#接入已有-lvgl-程序)。
+具体初始化示例与 LVGL 编译选项见[接入已有 LVGL 程序](../../../Application/lvgl-home/README_CN.md#接入已有-lvgl-程序)。
 
 ## 页面从点击到重绘
 
-[aiglass_home.c](../../Application/lvgl-home/aiglass_home.c) 将每个视图的 `ui_state_t` 存在根对象的
+[aiglass_home.c](../../../Application/lvgl-home/aiglass_home.c) 将每个视图的 `ui_state_t` 存在根对象的
 `user_data` 中。顶部状态、通知、返回按钮和底部提示随根对象保留。16 个逻辑页面共用一个
 `body` 容器，当前页、最多 16 项的返回历史、草稿、文件选择和请求编号由 `ui_state_t` 保存。
 
@@ -74,13 +74,13 @@ MPP 后端可在内部另开采集线程。
 
 键盘或编码器可接入 `aiglass_home_group`，也可通过 `aiglass_home_key` 转发按键。
 若模块直接读取 evdev，应避免宿主重复读取同一设备。
-[小游戏](../../Application/lvgl-home/aiglass_game.c) 使用独立的 40 ms LVGL 定时器，删除游戏对象时一起释放。
-页面尺寸与布局约束见[布局说明](../../Application/lvgl-home/docs/layout_CN.md)。
+[小游戏](../../../Application/lvgl-home/aiglass_game.c) 使用独立的 40 ms LVGL 定时器，删除游戏对象时一起释放。
+页面尺寸与布局约束见[布局说明](../../../Application/lvgl-home/docs/layout_CN.md)。
 
 ## 跟一次文本对话
 
-以按下“发送”为例，分别在 [界面](../../Application/lvgl-home/aiglass_home.c)、
-[任务调度](../../Application/lvgl-home/aiglass_services.c)和 [HTTP 客户端](../../Application/lvgl-home/aiglass_http.c)
+以按下“发送”为例，分别在 [界面](../../../Application/lvgl-home/aiglass_home.c)、
+[任务调度](../../../Application/lvgl-home/aiglass_services.c)和 [HTTP 客户端](../../../Application/lvgl-home/aiglass_http.c)
 中跟踪同一个请求编号。
 
 ```mermaid
@@ -123,14 +123,14 @@ sequenceDiagram
 | --- | --- | --- |
 | `AG_CHAT`、`AG_TRANSLATE` | `chat_request` 向 `AIGLASS_CHAT_URL` 发出非流式请求 | 普通对话保留最近四轮成功问答，翻译独立于对话历史。页面上显示的文字单独保存在视图中 |
 | `AG_VOICE_CHAT`、`AG_VOICE_TRANSLATE` | `speech_request` 先采集临时 WAV，默认 4 秒，再向 `AIGLASS_ASR_URL` 请求识别，最后调用 `chat_request` | 连续字幕在上一段成功返回后至少等 250 ms 再提交下一段，段间有采集和请求间隔 |
-| `AG_BROWSE`、`AG_DOWNLOAD` | `fetch_document` 提取网页文字或将下载内容写到收件箱 | 眼镜主动访问 HTTP 地址。手机向眼镜上传文件走[手机协议](phone-communication_CN.md) |
+| `AG_BROWSE`、`AG_DOWNLOAD` | `fetch_document` 提取网页文字或将下载内容写到收件箱 | 眼镜主动访问 HTTP 地址。手机向眼镜上传文件走[手机协议](phone-communication.md) |
 | `AG_READ_FILE`、`AG_WRITE_NOTE` | 服务通过目录描述符访问文件，`ag_write_note` 先写临时文件再发布 | 界面保存笔记允许替换同名文件，手机 `note` 只允许新建 |
-| `AG_PHOTO`、`AG_AUDIO_START`、`AG_VIDEO_START` | [aiglass_media.c](../../Application/lvgl-home/aiglass_media.c) 的 `ensure_media` 按需打开 `vm_media` | 媒体忙时返回 `-EBUSY`。主机关闭硬件访问，相关操作返回 `-ENOTSUP` |
+| `AG_PHOTO`、`AG_AUDIO_START`、`AG_VIDEO_START` | [aiglass_media.c](../../../Application/lvgl-home/aiglass_media.c) 的 `ensure_media` 按需打开 `vm_media` | 媒体忙时返回 `-EBUSY`。主机关闭硬件访问，相关操作返回 `-ENOTSUP` |
 
 **判断录像是否仍在进行**要看 `media_active`。`AG_VIDEO_START` 成功只说明录制已经启动。此时
 `pending_id` 可以清零，`media_active` 仍为真。界面可提交 `AG_MEDIA_STOP`，工作线程也会通过
 `ag_service_media_poll` 检查后端的停止请求。MPP 的 `AI` 在这里指音频输入，配置见
-[本地媒体后端](../../Application/mpp-media/README_CN.md)。
+[本地媒体后端](../../../Application/mpp-media/README_CN.md)。
 
 **请求取消需要工作线程配合**。`ag_services_cancel` 记录要取消的编号，界面等对应结果到达后再释放
 `pending_id`。HTTP 进度回调和语音采集循环可检查取消状态，同步 JPEG 调用则需要等待驱动返回。
@@ -140,11 +140,11 @@ sequenceDiagram
 ## 修改功能时的检查点
 
 - 新增页面时，同时检查 `aiglass_page_t`、`titles`、导航入口、`render_page`、主机 `control` 的页码范围
-  以及[调试页](../../Application/host-debug/web/app.js)中的 `englishNames`、`chineseNames` 顺序。
+  以及[调试页](../../../Application/host-debug/web/app.js)中的 `englishNames`、`chineseNames` 顺序。
   验证返回、编辑器关闭和反复进出页面时的焦点与定时器。
 - 新增任务时，检查 `ag_services_submit` 的枚举范围、`execute_job`、取消和错误路径，再处理
-  `receive_result`。网络报文约定见 [HTTP 服务约定](../../Application/lvgl-home/README_CN.md#http-服务约定)。
-- 主机回归可参考 [test_native.py](../../Application/host-debug/tests/test_native.py) 的
+  `receive_result`。网络报文约定见 [HTTP 服务约定](../../../Application/lvgl-home/README_CN.md#http-服务约定)。
+- 主机回归可参考 [test_native.py](../../../Application/host-debug/tests/test_native.py) 的
   `test_07_page_lifecycles_and_frames` 和 `test_08_http_text_translation_browser_and_download`。
 
-返回[架构导读](README_CN.md) · [主机模拟器的线程模型](host-simulator_CN.md#5-线程与任务模型)
+返回[架构导读](README.md) · [主机模拟器的线程模型](host-simulator.md#5-线程与任务模型)

@@ -15,7 +15,7 @@ This repository provides hardware designs, applications, and SDK patches for the
 - Application downloads, file uploads, and device management between the phone and glasses.
 - An LVGL glasses interface and a phone companion.
 
-These features describe the system design. See the [project documentation](docs/README.md) for implementation details.
+These features describe the system design. See the [project documentation](docs/en/README.md) for implementation details.
 The phone companion in this repository targets uni-app H5. Its store provides local tools and templates,
 without glasses application installation.
 
@@ -24,10 +24,10 @@ Glasses hardware design files are available in [`Hardware/V821_ai_glasses`](Hard
 ## System Architecture
 
 <p align="center">
-  <a href="docs/images/SMART_AI_GLASSES_EN.png"><img src="docs/images/SMART_AI_GLASSES_EN.png" width="960" alt="V821 AI glasses system architecture: hardware, embedded platform, on-device features, and external services"></a>
+  <a href="docs/en/images/system-architecture.png"><img src="docs/en/images/system-architecture.png" width="960" alt="V821 AI glasses system architecture: hardware, embedded platform, on-device features, and external services"></a>
 </p>
 
-[Vector diagram (SVG)](docs/images/SMART_AI_GLASSES_EN.svg) · [Architecture and development documentation](docs/README.md)
+[Vector diagram (SVG)](docs/en/images/system-architecture.svg) · [Architecture and development documentation](docs/en/README.md)
 
 ## Interface language
 
@@ -45,7 +45,7 @@ Native LVGL at `640 × 480` and the uni-app H5 companion share a browser preview
 Setup and operation are described in the [host integration guide](Application/host-debug/README.md).
 
 <p align="center">
-  <a href="docs/images/Simulate_EN.png"><img src="docs/images/Simulate_EN.png" width="960" alt="Linux host preview with the LVGL glasses interface on the left and the paired phone companion on the right"></a>
+  <a href="docs/en/images/simulator-preview.png"><img src="docs/en/images/simulator-preview.png" width="960" alt="Linux host preview with the LVGL glasses interface on the left and the paired phone companion on the right"></a>
 </p>
 
 ## Repository Layout
@@ -88,7 +88,7 @@ It includes AI chat, translation, phone communication, recording, camera, files,
 using Linux interfaces and configurable HTTP services. The module plugs into an existing LVGL
 application. In the continuously powered UI mode, photo, video, and audio capture call V821 MPP
 directly through [`Application/mpp-media`](Application/mpp-media/README.md), with configurable local
-audio devices and channels. This path does not require AGLink. See [runtime modes](docs/architecture/runtime-modes.md)
+audio devices and channels. This path does not require AGLink. See [runtime modes](docs/en/architecture/runtime-modes.md)
 for ownership, startup, and protocol boundaries. The host application supplies LVGL, and the module has a
 separate build entry from the seven controller-driven applications. See the
 [host development guide](Application/host-debug/README.md) for native Linux builds and integration tests.
@@ -101,7 +101,7 @@ with the running process through an HTTP bridge. The phone displays an offline s
 [`Application/host-debug`](Application/host-debug/README.md) provides Linux host integration with a shared preview
 port for the actual LVGL display and phone UI. Builds, dependencies, logs, and test data stay in the workspace.
 Host mode excludes camera, microphone, backlight, real network provisioning, and JL access. AI services require
-separate configuration. See the [host simulator architecture](docs/architecture/host-simulator.md)
+separate configuration. See the [host simulator architecture](docs/en/architecture/host-simulator.md)
 for source reuse, process and thread design, interfaces, pairing, storage, and testing boundaries.
 
 The `Application/Makefile` provides a common build entry for V821 applications. A complete Tina V821 BSP, cross toolchain, and built dependencies are required. `SDK/TinaLinux 5.0` in this repository contains patches only. The phone project uses separate npm commands.
@@ -123,7 +123,7 @@ Contains SDK patches and board-level configuration for `v821-aiglass`.
 
 ### docs
 
-[Project documentation](docs/README.md) contains system architecture, runtime modes, diagrams, and screenshots,
+[Project documentation](docs/en/README.md) contains system architecture, runtime modes, diagrams, and screenshots,
 with links to module development guides and protocol references.
 
 ## How to Use the Patches
